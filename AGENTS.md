@@ -1,0 +1,47 @@
+# AGENTS.md
+
+Instructions for AI agents (and humans in a hurry) building, running or judging this repo.
+
+## Run the demo (no setup, no secrets)
+
+```bash
+cd js
+npm install
+npm run demo          # Q-Day drill on Stellar testnet; exits non-zero if any security expectation fails
+```
+
+Expected output, in order:
+- `✔ accepted`: Alice pays Bob with Ed25519
+- `✘ rejected on-chain`: thief swaps the PQ key (`QuantumSignatureRequired (#3)`)
+- `✔ accepted`: drill canary claimed (Q-day)
+- `✘ rejected on-chain`: attacker drains with Ed25519 (`QuantumSignatureRequired (#3)`)
+- `✔ accepted`: Alice pays with ML-DSA-65
+- `✘ rejected`: downgrade to Classic (`QuantumLocked (#4)`)
+- final `effective mode PqOnly`, `balance 90 XLM`
+
+Each step prints a `stellar.expert` link. Results are written to `deployments/last-demo.json`.
+
+## Other commands
+
+| Command | Where | What |
+|---|---|---|
+| `npm run web` | `js/` | Web app on http://localhost:5173 |
+| `npm run verify-canary` | `js/` | Re-derives canary keys from their seeds and compares with chain |
+| `npm run typecheck` | `js/` | TypeScript, SDK + web |
+| `cargo test` | repo root | 22 contract tests |
+| `stellar contract build` | repo root | Wasm build (needs stellar CLI ≥ 30) |
+| `npm run deploy` | `js/` | Deploy new official canaries (rewrites `deployments/testnet.json`) |
+
+## Environment
+
+- Network: Stellar testnet only. RPC `https://soroban-testnet.stellar.org`, override with `LIFEBOAT_RPC_URL`.
+- Accounts are generated per run and funded with friendbot. No keys are stored or needed.
+- `LIFEBOAT_DEBUG=1` prints raw simulation diagnostics for rejected calls.
+
+## Code map
+
+- `contracts/lifeboat/src/lib.rs`: `__check_auth` holds all the security rules. Read this first.
+- `contracts/canary/src/lib.rs`: claim verification and bounty payout.
+- `js/src/lifeboat.ts`: `lifeboatSigner` builds the `Signatures { ed25519, ml_dsa }` auth payload.
+- `js/src/network.ts`: simulate → sign auth → re-simulate → submit, and on-chain rejection capture.
+- `js/src/drill.ts`: the scenario used by both the CLI and the web app.
