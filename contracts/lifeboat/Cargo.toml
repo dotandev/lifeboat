@@ -1,0 +1,20 @@
+[package]
+name = "lifeboat"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+canary = { path = "../canary" }
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+fips204 = "0.4"
+rand = "0.8"

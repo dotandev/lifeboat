@@ -1,0 +1,26 @@
+{
+  "name": "lifeboat-js",
+  "version": "1.0.0",
+  "description": "TypeScript SDK and demos for Lifeboat, the quantum-tripwire smart account on Stellar",
+  "scripts": {
+    "demo": "tsx src/demo.ts",
+    "verify-canary": "tsx src/verify-canary.ts",
+    "deploy": "tsx src/deploy.ts",
+    "typecheck": "tsc -p .",
+    "test": "tsx --test src/*.test.ts"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@noble/curves": "^2.5.0",
+    "@noble/hashes": "^2.5.0",
+    "@noble/post-quantum": "^0.8.0",
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  },
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,54 @@
+{
+  "ranAt": "2026-12-15T20:35:40.099Z",
+  "network": "testnet",
+  "lifeboat": "CBLH3TYSXVUL4JRC7JILROO45PFOBDRKLVF2LDQQQGAZGDP42FBMPLE5",
+  "drillCanary": "CC4RNIDK74BYC5EWHUG4ZCIIGCJZOKJFIXVYJIFVFQKMRK4B4ZLVZRWO",
+  "officialCanaries": [
+    "CB53LLEO5MU6MRADTKZSZ27XZXRZ77OHSQRCLNW4BHQVILYLYRAAGJVW",
+    "CDZHJSFX5OPJGOWD5DFQTCNGYSZDJ4OWJTTHFIAIRCARHFRVJRFEE3HL"
+  ],
+  "finalState": {
+    "effectiveMode": "PqOnly",
+    "lockdown": "Canary(CC4RNIDK74BYC5EWHUG4ZCIIGCJZOKJFIXVYJIFVFQKMRK4B4ZLVZRWO)",
+    "balanceXlm": 90
+  },
+  "steps": [
+    {
+      "step": "deploy Lifeboat (Classic mode)",
+      "outcome": "accepted",
+      "tx": "5782f0b37f086f5e4abd282944cd59aae895aeca8e00e84eeb2e92a05c36e798"
+    },
+    {
+      "step": "Alice pays Bob 5 XLM, Ed25519 signature only",
+      "outcome": "accepted",
+      "tx": "f028a499a3137246a53484e7f0f3578c1d8a2b98cf82a7479675679d515745d6"
+    },
+    {
+      "step": "attacker with Alice's Ed25519 key swaps in their own ML-DSA key",
+      "outcome": "rejected",
+      "tx": "3f8960d92de1159f8f7aaa11ab748fd0e5fe0485bf78a0cd6b8c39a373007b30",
+      "reason": "QuantumSignatureRequired (#3)"
+    },
+    {
+      "step": "attacker forges the drill canary's signature and takes its 50 XLM bounty",
+      "outcome": "accepted",
+      "tx": "1df860534f68c56f13cbde5c49f96a3a5aac14aa8d37305aebff021fb5669cbf"
+    },
+    {
+      "step": "attacker tries to move 90 XLM out with an Ed25519 signature",
+      "outcome": "rejected",
+      "tx": "1e5d081585990b92e3c1910bce986fabd2797376e92ed092a6eefbd3c167066d",
+      "reason": "QuantumSignatureRequired (#3)"
+    },
+    {
+      "step": "Alice pays Bob 5 XLM, ML-DSA-65 signature",
+      "outcome": "accepted",
+      "tx": "494610500e490e845101d5f662399a96ef8b62a1e725daeaf64e69a7949843d0"
+    },
+    {
+      "step": "even with BOTH keys, nobody can switch the account back to Classic mode",
+      "outcome": "rejected",
+      "reason": "QuantumLocked (#4)"
+    }
+  ]
+}

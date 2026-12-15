@@ -1,0 +1,22 @@
+{
+  "network": "testnet",
+  "wasm": {
+    "lifeboat": "7161659d7ad8efd3a0023686f641a23ec6bc12e86b39f9528c86cf740660affb",
+    "canary": "800ff4a130eba96e954d842713e5c9e20e9fae1a21307d0090740ad43a7a87dd"
+  },
+  "canaries": [
+    {
+      "scheme": "Ed25519",
+      "id": "CB53LLEO5MU6MRADTKZSZ27XZXRZ77OHSQRCLNW4BHQVILYLYRAAGJVW",
+      "seed": "Lifeboat Quantum Canary v1 / Ed25519 / Stellar Hacks: Full Orbit / 2026-12",
+      "deployTx": "556011d902e91c401bdba14ce95a8a180dbffb0b0c7468455d870c9846fef6b2"
+    },
+    {
+      "scheme": "Secp256r1",
+      "id": "CDZHJSFX5OPJGOWD5DFQTCNGYSZDJ4OWJTTHFIAIRCARHFRVJRFEE3HL",
+      "seed": "Lifeboat Quantum Canary v1 / P-256 / Stellar Hacks: Full Orbit / 2026-12",
+      "deployTx": "9ab1b9acb29aebb46a0dbf836718ca6e962c3fcc669680e7196ee5b772b7339a"
+    }
+  ],
+  "updated": "2026-12-15T20:28:39.385Z"
+}
