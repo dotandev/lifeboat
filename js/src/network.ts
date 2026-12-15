@@ -12,9 +12,13 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 
+/** Environment variable in Node, `undefined` in the browser. */
+const env = (name: string): string | undefined =>
+  typeof process !== "undefined" ? process.env?.[name] : undefined;
+
 export const NETWORK = {
   name: "testnet",
-  rpcUrl: process.env.LIFEBOAT_RPC_URL ?? "https://soroban-testnet.stellar.org",
+  rpcUrl: env("LIFEBOAT_RPC_URL") ?? "https://soroban-testnet.stellar.org",
   passphrase: Networks.TESTNET,
   friendbot: "https://friendbot.stellar.org",
   explorer: "https://stellar.expert/explorer/testnet",
@@ -125,7 +129,7 @@ export async function invoke(opts: InvokeOptions): Promise<TxResult> {
       sim = dry;
       rejection = signedSim.error;
       rejection = `${signedSim.error}\n${describeEvents(signedSim.events)}`;
-      if (process.env.LIFEBOAT_DEBUG) console.error(rejection);
+      if (env("LIFEBOAT_DEBUG")) console.error(rejection);
     } else {
       tx = signedTx;
       sim = signedSim;

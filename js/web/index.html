@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lifeboat · Quantum tripwire for Stellar accounts</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛟</text></svg>" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <p class="eyebrow">Stellar · Soroban · ML-DSA-65 (FIPS 204)</p>
+        <h1><span class="buoy">🛟</span> Lifeboat</h1>
+        <p class="lede">
+          A Stellar account you use with your normal key today, that <strong>switches itself to
+          post-quantum signatures</strong> the moment anyone, anywhere, proves they can forge Ed25519.
+        </p>
+        <ol class="how">
+          <li><b>Two keys.</b> Everyday Ed25519 plus a post-quantum ML-DSA-65 key, verified on-chain.</li>
+          <li><b>Canaries.</b> Public bounties locked to keys nobody knows. Only a real break can claim one.</li>
+          <li><b>Tripwire.</b> When a canary falls, every Lifeboat watching it stops accepting Ed25519. For good.</li>
+        </ol>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section>
+        <h2>Quantum canaries <span class="live">live on testnet</span></h2>
+        <p class="sub">
+          Each key below is the hash of a public sentence, mapped onto the curve (RFC 9380). Your
+          browser re-derives it now and checks it matches the key stored on-chain.
+        </p>
+        <div id="canaries" class="grid"><div class="card muted">Loading canaries…</div></div>
+      </section>
+
+      <section>
+        <h2>Run the Q-Day drill</h2>
+        <p class="sub">
+          Real transactions on Stellar testnet, signed in your browser. Alice gets a fresh Lifeboat that
+          watches the two canaries above plus a <em>drill</em> canary whose key this page knows, so you
+          can stage Q-Day yourself.
+        </p>
+
+        <div class="drill">
+          <div class="steps">
+            <button data-step="setup">0 · Give Alice a Lifeboat</button>
+            <button data-step="payWithClassicKey" disabled>1 · Alice pays with Ed25519</button>
+            <button data-step="attackerSwapsQuantumKey" disabled>2 · Thief tries to swap her PQ key</button>
+            <button data-step="qDay" class="danger" disabled>3 · Q-Day: crack the canary</button>
+            <button data-step="attackerDrains" disabled>4 · Attacker drains with Ed25519</button>
+            <button data-step="payWithQuantumKey" disabled>5 · Alice pays with ML-DSA</button>
+            <button data-step="tryDowngrade" disabled>6 · Try to undo the lockdown</button>
+          </div>
+
+          <div class="account card" id="account">
+            <div class="row"><span>Account</span><span id="acct-id" class="mono">not deployed</span></div>
+            <div class="row"><span>Mode</span><span id="acct-mode" class="pill">–</span></div>
+            <div class="row"><span>Balance</span><span id="acct-balance" class="big">–</span></div>
+            <div class="row"><span>Lockdown</span><span id="acct-lock">–</span></div>
+          </div>
+        </div>
+
+        <ol id="timeline" class="timeline"></ol>
+      </section>
+
+      <section class="honest">
+        <h2>What's real, what's simulated</h2>
+        <ul>
+          <li><b>Real:</b> contracts, ML-DSA-65 and Ed25519 verification, every transaction and rejection above (click any link).</li>
+          <li><b>Real:</b> the official canaries. Nobody, including us, holds their private keys.</li>
+          <li><b>Simulated:</b> the "quantum attacker". The drill canary uses a key this page generated, and the attacker is handed Alice's Ed25519 key, which is what Shor's algorithm would give them.</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      Built for Stellar Hacks: Full Orbit · MIT ·
+      <a href="https://github.com/dotandev/lifeboat">source</a>
+    </footer>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

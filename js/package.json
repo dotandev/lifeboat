@@ -6,8 +6,10 @@
     "demo": "tsx src/demo.ts",
     "verify-canary": "tsx src/verify-canary.ts",
     "deploy": "tsx src/deploy.ts",
-    "typecheck": "tsc -p .",
-    "test": "tsx --test src/*.test.ts"
+    "typecheck": "tsc -p . && tsc -p web",
+    "test": "tsx --test src/*.test.ts",
+    "web": "vite web",
+    "web:build": "vite build web"
   },
   "license": "MIT",
   "dependencies": {
@@ -18,8 +20,10 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "playwright-core": "^1.66.0",
     "tsx": "^4.23.16",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
   },
   "private": true,
   "type": "module"
