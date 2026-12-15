@@ -4,7 +4,7 @@
  */
 import { Keypair } from "@stellar/stellar-sdk";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
-import { randomBytes } from "node:crypto";
+import { randomBytes } from "./bytes.js";
 
 /** Must match `ML_DSA_CONTEXT` in contracts/lifeboat/src/lib.rs. */
 export const ML_DSA_CONTEXT = new TextEncoder().encode("lifeboat-v1");
@@ -21,13 +21,13 @@ export function generateKeys(): LifeboatKeys {
 export function keysFromSeeds(classicSeed: Uint8Array, pqSeed: Uint8Array): LifeboatKeys {
   const { publicKey, secretKey } = ml_dsa65.keygen(pqSeed);
   return {
-    classic: Keypair.fromRawEd25519Seed(Buffer.from(classicSeed)),
+    classic: Keypair.fromRawEd25519Seed(classicSeed),
     pq: { publicKey, secretKey, seed: pqSeed },
   };
 }
 
 export function signClassic(keys: LifeboatKeys, payload: Uint8Array): Uint8Array {
-  return keys.classic.sign(Buffer.from(payload));
+  return keys.classic.sign(payload);
 }
 
 export function signQuantum(keys: LifeboatKeys, payload: Uint8Array): Uint8Array {

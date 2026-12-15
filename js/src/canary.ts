@@ -4,7 +4,7 @@
 import { Address, Keypair, Operation, StrKey, hash, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { ed25519_hasher } from "@noble/curves/ed25519.js";
 import { p256_hasher } from "@noble/curves/nist.js";
-import { randomBytes } from "node:crypto";
+import { concat, randomBytes, toHex, utf8 } from "./bytes.js";
 
 import { invoke, read, type TxResult } from "./network.js";
 import { addr, bytes, str, variant, vec } from "./scval.js";
@@ -51,7 +51,7 @@ export async function deployCanary(p: DeployCanaryParams): Promise<{ id: string;
     source: p.source,
     operation: Operation.createCustomContract({
       address: new Address(p.source.publicKey()),
-      wasmHash: Buffer.from(p.wasmHash),
+      wasmHash: p.wasmHash,
       salt: randomBytes(32),
       constructorArgs: [
         variant(p.scheme, bytes(p.publicKey)),
@@ -66,10 +66,10 @@ export async function deployCanary(p: DeployCanaryParams): Promise<{ id: string;
 
 /** The 32-byte digest a claimant signs: sha256(domain || canary || recipient). */
 export function claimDigest(canaryId: string, recipient: string): Uint8Array {
-  const domain = Buffer.from("LIFEBOAT_QUANTUM_CANARY_CLAIM_V1");
+  const domain = utf8("LIFEBOAT_QUANTUM_CANARY_CLAIM_V1");
   const c = new Address(canaryId).toScVal().toXDR();
   const r = new Address(recipient).toScVal().toXDR();
-  return hash(Buffer.concat([domain, c, r]));
+  return hash(concat(domain, c, r));
 }
 
 /**
@@ -125,7 +125,7 @@ export async function canaryStatus(viewer: string, canaryId: string): Promise<Ca
   return {
     id: canaryId,
     scheme: i.key[0],
-    publicKeyHex: Buffer.from(i.key[1]).toString("hex"),
+    publicKeyHex: toHex(i.key[1]),
     seed: i.seed,
     suite: i.suite,
     tripped: scValToNative(tripped) as boolean,

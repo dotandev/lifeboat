@@ -11,7 +11,7 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
-import { randomBytes } from "node:crypto";
+import { randomBytes } from "./bytes.js";
 
 import { type LifeboatKeys, signClassic, signQuantum } from "./keys.js";
 import { NETWORK, invoke, read, type AuthSigner, type InvokeOptions, type TxResult } from "./network.js";
@@ -47,7 +47,7 @@ export async function deployLifeboat(p: {
     source: p.source,
     operation: Operation.createCustomContract({
       address: new Address(p.source.publicKey()),
-      wasmHash: Buffer.from(p.wasmHash),
+      wasmHash: p.wasmHash,
       salt: randomBytes(32),
       constructorArgs: [
         bytes(p.keys.classic.rawPublicKey()),

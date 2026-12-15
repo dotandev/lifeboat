@@ -1,53 +1,66 @@
 {
-  "ranAt": "2026-12-15T20:35:40.099Z",
+  "ranAt": "2026-12-15T20:39:15.439Z",
   "network": "testnet",
-  "lifeboat": "CBLH3TYSXVUL4JRC7JILROO45PFOBDRKLVF2LDQQQGAZGDP42FBMPLE5",
-  "drillCanary": "CC4RNIDK74BYC5EWHUG4ZCIIGCJZOKJFIXVYJIFVFQKMRK4B4ZLVZRWO",
+  "lifeboat": "CA57AOMGDITY4W6UHJLEGFW2KGAGOFOVAXAJMAURRYQM5GU3RNDPTRNN",
+  "drillCanary": "CBJ5DFRULCOQWEP64ZSOHCCQJ7UNN65HFQUUDENUI2TIGJWLCVOGB7JN",
   "officialCanaries": [
     "CB53LLEO5MU6MRADTKZSZ27XZXRZ77OHSQRCLNW4BHQVILYLYRAAGJVW",
     "CDZHJSFX5OPJGOWD5DFQTCNGYSZDJ4OWJTTHFIAIRCARHFRVJRFEE3HL"
   ],
   "finalState": {
     "effectiveMode": "PqOnly",
-    "lockdown": "Canary(CC4RNIDK74BYC5EWHUG4ZCIIGCJZOKJFIXVYJIFVFQKMRK4B4ZLVZRWO)",
+    "lockdown": "Canary(CBJ5DFRULCOQWEP64ZSOHCCQJ7UNN65HFQUUDENUI2TIGJWLCVOGB7JN)",
     "balanceXlm": 90
   },
   "steps": [
     {
-      "step": "deploy Lifeboat (Classic mode)",
+      "step": "Deploy Alice's Lifeboat in Classic mode and fund it with 100 XLM",
       "outcome": "accepted",
-      "tx": "5782f0b37f086f5e4abd282944cd59aae895aeca8e00e84eeb2e92a05c36e798"
+      "expected": true,
+      "tx": "5d7923ae48cab52259dc35a6f30377c9ada01be030278e5f896d24f8f41981e6",
+      "url": "https://stellar.expert/explorer/testnet/tx/5d7923ae48cab52259dc35a6f30377c9ada01be030278e5f896d24f8f41981e6"
     },
     {
-      "step": "Alice pays Bob 5 XLM, Ed25519 signature only",
+      "step": "Alice pays Bob 5 XLM with her Ed25519 key",
       "outcome": "accepted",
-      "tx": "f028a499a3137246a53484e7f0f3578c1d8a2b98cf82a7479675679d515745d6"
+      "expected": true,
+      "tx": "f31542c75838118d570b63ee0ca16bfb5fbe9af931dd088063a8e028a1488e78",
+      "url": "https://stellar.expert/explorer/testnet/tx/f31542c75838118d570b63ee0ca16bfb5fbe9af931dd088063a8e028a1488e78"
     },
     {
-      "step": "attacker with Alice's Ed25519 key swaps in their own ML-DSA key",
+      "step": "Attacker with Alice's Ed25519 key tries to swap in their own ML-DSA key",
       "outcome": "rejected",
-      "tx": "3f8960d92de1159f8f7aaa11ab748fd0e5fe0485bf78a0cd6b8c39a373007b30",
+      "expected": true,
+      "tx": "a31187b1743e89667e75a5f78924755d9bd3ef9e3cd3390ef41d832d40f510da",
+      "url": "https://stellar.expert/explorer/testnet/tx/a31187b1743e89667e75a5f78924755d9bd3ef9e3cd3390ef41d832d40f510da",
       "reason": "QuantumSignatureRequired (#3)"
     },
     {
-      "step": "attacker forges the drill canary's signature and takes its 50 XLM bounty",
+      "step": "Q-Day: attacker forges the canary's Ed25519 signature and takes its 50 XLM bounty",
       "outcome": "accepted",
-      "tx": "1df860534f68c56f13cbde5c49f96a3a5aac14aa8d37305aebff021fb5669cbf"
+      "expected": true,
+      "tx": "88c8e590a091508616d3b99eeb0e2dfb0e59ac8a9487bb06e51005d078f1b055",
+      "url": "https://stellar.expert/explorer/testnet/tx/88c8e590a091508616d3b99eeb0e2dfb0e59ac8a9487bb06e51005d078f1b055"
     },
     {
-      "step": "attacker tries to move 90 XLM out with an Ed25519 signature",
+      "step": "Attacker tries to move 90 XLM out with a forged Ed25519 signature",
       "outcome": "rejected",
-      "tx": "1e5d081585990b92e3c1910bce986fabd2797376e92ed092a6eefbd3c167066d",
+      "expected": true,
+      "tx": "2335238349920145f53084a02eb6369f1ac347fcb1ff74f335b7eb72aab32e92",
+      "url": "https://stellar.expert/explorer/testnet/tx/2335238349920145f53084a02eb6369f1ac347fcb1ff74f335b7eb72aab32e92",
       "reason": "QuantumSignatureRequired (#3)"
     },
     {
-      "step": "Alice pays Bob 5 XLM, ML-DSA-65 signature",
+      "step": "Alice pays Bob 5 XLM with her ML-DSA-65 key",
       "outcome": "accepted",
-      "tx": "494610500e490e845101d5f662399a96ef8b62a1e725daeaf64e69a7949843d0"
+      "expected": true,
+      "tx": "4dc7d68bcd7ceaf55e7614c617b2ae67af51316e01537b7874b7d60a3f387cbe",
+      "url": "https://stellar.expert/explorer/testnet/tx/4dc7d68bcd7ceaf55e7614c617b2ae67af51316e01537b7874b7d60a3f387cbe"
     },
     {
-      "step": "even with BOTH keys, nobody can switch the account back to Classic mode",
+      "step": "Even with both keys, nobody can switch the account back to Classic mode",
       "outcome": "rejected",
+      "expected": true,
       "reason": "QuantumLocked (#4)"
     }
   ]
