@@ -1,0 +1,74 @@
+{
+  "ranAt": "2026-12-16T08:18:44.319Z",
+  "network": "testnet",
+  "lifeboat": "CCRAKA6WRJJEFY3L65CU5RAC7OHGIILSIHJ2FX3UVTDTZ2HXHD3HJ5TH",
+  "steps": [
+    {
+      "step": "Alice opens a Lifeboat with 100 XLM and picks 3 guardians: any 2 can help (wait: 20 s, real life: days)",
+      "outcome": "accepted",
+      "expected": true,
+      "tx": "2219600f0222bd737f8104566cb2b056e2ca36b10612f86b1c4291e639dba9d4",
+      "url": "https://stellar.expert/explorer/testnet/tx/2219600f0222bd737f8104566cb2b056e2ca36b10612f86b1c4291e639dba9d4"
+    },
+    {
+      "step": "Alice lost her Lifeboat card. Mum alone tries to approve a new one",
+      "outcome": "rejected",
+      "expected": true,
+      "reason": "NotEnoughGuardians (#14)"
+    },
+    {
+      "step": "Mum and her brother approve Alice's new Lifeboat card together",
+      "outcome": "accepted",
+      "expected": true,
+      "tx": "087ae17e3e74df7d8c62b6cc4589f9d3bc3fe13255d37e73c6c6ebed24f04cb6",
+      "url": "https://stellar.expert/explorer/testnet/tx/087ae17e3e74df7d8c62b6cc4589f9d3bc3fe13255d37e73c6c6ebed24f04cb6"
+    },
+    {
+      "step": "Anyone tries to finish the recovery before the waiting period ends",
+      "outcome": "rejected",
+      "expected": true,
+      "reason": "RecoveryNotReady (#16)"
+    },
+    {
+      "step": "The waiting period is over: the new card becomes Alice's post-quantum key",
+      "outcome": "accepted",
+      "expected": true,
+      "tx": "1160704a431cfb9dcff10cef5a875e1679beef376ff10d6454357b0ab28bb2c9",
+      "url": "https://stellar.expert/explorer/testnet/tx/1160704a431cfb9dcff10cef5a875e1679beef376ff10d6454357b0ab28bb2c9"
+    },
+    {
+      "step": "Alice pays the corner shop 5 XLM with her new card",
+      "outcome": "accepted",
+      "expected": true,
+      "tx": "615d741f4a97c11a1241192985eb8acd230977ed42e4286f49da0aefaba7d588",
+      "url": "https://stellar.expert/explorer/testnet/tx/615d741f4a97c11a1241192985eb8acd230977ed42e4286f49da0aefaba7d588"
+    },
+    {
+      "step": "Alice names her daughter as heir: if Alice signs nothing for 30 s (real life: a year), she inherits",
+      "outcome": "accepted",
+      "expected": true,
+      "tx": "5292293faa1be6cc329927af8331e3061db679ca8f7ba63957998531fcfa8b2e",
+      "url": "https://stellar.expert/explorer/testnet/tx/5292293faa1be6cc329927af8331e3061db679ca8f7ba63957998531fcfa8b2e"
+    },
+    {
+      "step": "Her daughter tries to take over while Alice is still active",
+      "outcome": "rejected",
+      "expected": true,
+      "reason": "OwnerStillActive (#12)"
+    },
+    {
+      "step": "Alice has been silent long enough: her daughter inherits the account with her own keys",
+      "outcome": "accepted",
+      "expected": true,
+      "tx": "06a76b9df2ae45b5422cca47a8364a82e99d31ae08edc94eeb8665a6c91e8a25",
+      "url": "https://stellar.expert/explorer/testnet/tx/06a76b9df2ae45b5422cca47a8364a82e99d31ae08edc94eeb8665a6c91e8a25"
+    },
+    {
+      "step": "The daughter pays the shop 5 XLM with her own key",
+      "outcome": "accepted",
+      "expected": true,
+      "tx": "4616b874af1c9fe27ffcb76e1cec7679fe36b2fdd66f5d845d8ee1a3f97ed1f8",
+      "url": "https://stellar.expert/explorer/testnet/tx/4616b874af1c9fe27ffcb76e1cec7679fe36b2fdd66f5d845d8ee1a3f97ed1f8"
+    }
+  ]
+}

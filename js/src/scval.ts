@@ -1,5 +1,5 @@
 /** Small helpers for building the ScVals Lifeboat's contracts expect. */
-import { Address, xdr } from "@stellar/stellar-sdk";
+import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 
 export const bytes = (b: Uint8Array) => xdr.ScVal.scvBytes(b);
 export const addr = (a: string) => new Address(a).toScVal();
@@ -29,3 +29,5 @@ export function i128(n: bigint): xdr.ScVal {
     new xdr.Int128Parts({ hi: BigInt.asIntN(64, v >> 64n), lo: v & mask }),
   );
 }
+
+export const u64 = (n: number | bigint) => nativeToScVal(BigInt(n), { type: "u64" });

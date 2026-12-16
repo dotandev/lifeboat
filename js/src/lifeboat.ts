@@ -37,6 +37,13 @@ export const LIFEBOAT_ERRORS: Record<number, string> = {
   9: "BadWebAuthn",
   10: "SpendingLimitExceeded",
   11: "InvalidLimit",
+  12: "OwnerStillActive",
+  13: "InvalidGuardians",
+  14: "NotEnoughGuardians",
+  15: "NoRecovery",
+  16: "RecoveryNotReady",
+  17: "NoHeir",
+  18: "ClassicalHelperAfterQDay",
 };
 
 export const nativeXlm = () => Asset.native().contractId(NETWORK.passphrase);
@@ -72,7 +79,7 @@ export interface SignWith {
   quantum?: boolean;
 }
 
-function credentialAddress(entry: xdr.SorobanAuthorizationEntry): string | null {
+export function credentialAddress(entry: xdr.SorobanAuthorizationEntry): string | null {
   const c = entry.credentials as unknown as {
     type: string;
     address?: { address: xdr.ScAddress };
@@ -139,7 +146,7 @@ export function manage(p: {
   feePayer: Keypair;
   account: string;
   signer: AuthSigner;
-  fn: "set_mode" | "set_classic_limit" | "declare_emergency" | "rotate_classic_key" | "rotate_pq_key" | "add_canary" | "remove_canary";
+  fn: "set_mode" | "set_classic_limit" | "set_guardians" | "set_heir" | "cancel_recovery" | "declare_emergency" | "rotate_classic_key" | "rotate_pq_key" | "add_canary" | "remove_canary";
   args?: xdr.ScVal[];
 } & Extra): Promise<TxResult> {
   return invoke({

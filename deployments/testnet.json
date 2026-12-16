@@ -1,7 +1,7 @@
 {
   "network": "testnet",
   "wasm": {
-    "lifeboat": "7fe06f728981c44a2697768ba32fee1260f388be76cc5a2388b9adb021a18046",
+    "lifeboat": "fee0f715dbdecd9f93f1a6892980d14a52ccd0b5e38bf16a503a08142d3a4f8b",
     "canary": "800ff4a130eba96e954d842713e5c9e20e9fae1a21307d0090740ad43a7a87dd"
   },
   "canaries": [
