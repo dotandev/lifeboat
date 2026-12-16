@@ -70,18 +70,22 @@ async function main() {
   console.log(c.bold(`\n1. A normal day: Alice uses her everyday ${key}`));
   show(await drill.payWithClassicKey());
 
-  console.log(c.bold(`\n2. A forged ${key} can't take over the account`));
+  console.log(c.bold(`\n2. A silent thief who never touches a canary hits the daily cap`));
+  console.log(c.dim("  The classical key alone may move 20 XLM a day. More needs ML-DSA."));
+  show(await drill.silentThiefHitsCap());
+
+  console.log(c.bold(`\n3. A forged ${key} can't take over the account`));
   console.log(c.dim("  Changing keys, mode or canaries always needs the ML-DSA key."));
   show(await drill.attackerSwapsQuantumKey());
 
-  console.log(c.bold(`\n3. Q-Day: someone can forge ${curve} signatures`));
+  console.log(c.bold(`\n4. Q-Day: someone can forge ${curve} signatures`));
   show(await drill.qDay());
   console.log(c.yellow("  🐤 The canary has fallen. Every Lifeboat watching it is now post-quantum only."));
 
-  console.log(c.bold("\n4. The attacker goes for Alice's money"));
+  console.log(c.bold("\n5. The attacker goes for Alice's money"));
   show(await drill.attackerDrains());
 
-  console.log(c.bold("\n5. Alice carries on with her post-quantum key"));
+  console.log(c.bold("\n6. Alice carries on with her post-quantum key"));
   show(await drill.payWithQuantumKey());
   show(await drill.tryDowngrade());
 

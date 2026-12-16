@@ -24,9 +24,11 @@ import {
   type LifeboatStatus,
 } from "./lifeboat.js";
 import { SimulationError, TxFailedError, fund, txUrl, type AuthSigner, type TxResult } from "./network.js";
-import { bytes, u32 } from "./scval.js";
+import { addr, bytes, i128, option, u32 } from "./scval.js";
 
 export const XLM = 10_000_000n;
+/** Daily cap on what Alice's everyday key alone may move in the drill. */
+export const DAILY_CAP = 20n * XLM;
 
 export interface StepResult {
   step: string;
@@ -125,6 +127,15 @@ export class QDayDrill {
 
     this.say("Funding Alice's Lifeboat with 100 XLM…");
     await deposit({ from: this.feePayer, account: account.id, token: nativeXlm(), amount: 100n * XLM });
+
+    this.say(`Capping what her ${this.everydayName} alone can move at ${fmt(DAILY_CAP)} XLM a day (signed with ML-DSA)…`);
+    await manage({
+      feePayer: this.feePayer,
+      account: account.id,
+      signer: this.signers.quantum,
+      fn: "set_classic_limit",
+      args: [addr(nativeXlm()), option(i128(DAILY_CAP))],
+    });
     return ok(`Deploy Alice's Lifeboat (${this.everydayName} + ML-DSA-65) in Classic mode and fund it with 100 XLM`, account.tx);
   }
 
@@ -132,6 +143,17 @@ export class QDayDrill {
   payWithClassicKey(amount = 5n * XLM) {
     return expectAccepted(`Alice pays Bob ${fmt(amount)} XLM with her ${this.everydayName}`, () =>
       this.pay(this.signers.classic, this.feePayer, amount, this.bob.publicKey()),
+    );
+  }
+
+  /**
+   * A *silent* quantum thief: forges Alice's everyday key but never claims a canary, so the
+   * tripwire never fires. The daily classical cap is what stops them.
+   */
+  silentThiefHitsCap(amount = 50n * XLM) {
+    return expectRejected(
+      `Silent thief forges Alice's ${this.everydayName}, skips the canary, and tries to take ${fmt(amount)} XLM`,
+      () => this.pay(this.signers.forged, this.attacker, amount, this.attacker.publicKey(), this.signers.both),
     );
   }
 

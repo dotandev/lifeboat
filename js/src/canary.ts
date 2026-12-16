@@ -6,8 +6,8 @@ import { ed25519_hasher } from "@noble/curves/ed25519.js";
 import { p256_hasher } from "@noble/curves/nist.js";
 import { concat, randomBytes, toHex, utf8 } from "./bytes.js";
 
-import { invoke, read, type TxResult } from "./network.js";
-import { addr, bytes, str, variant, vec } from "./scval.js";
+import { invoke, read, server, type TxResult } from "./network.js";
+import { addr, bytes, i128, str, variant, vec } from "./scval.js";
 
 export type Scheme = "Ed25519" | "Secp256r1";
 
@@ -138,3 +138,60 @@ export async function canaryStatus(viewer: string, canaryId: string): Promise<Ca
 }
 
 export const isContractId = (id: string) => StrKey.isValidContract(id);
+
+/** Grow a canary's bounty. Anyone can: a bigger bounty pays a quantum attacker to go public. */
+export function fundCanary(p: { source: Keypair; canaryId: string; token: string; amount: bigint }): Promise<TxResult> {
+  return invoke({
+    source: p.source,
+    operation: Operation.invokeContractFunction({
+      contract: p.canaryId,
+      function: "deposit",
+      args: [addr(p.source.publicKey()), addr(p.token), i128(p.amount)],
+    }),
+  });
+}
+
+export interface CanaryEvent {
+  kind: "bounty_added" | "tripped";
+  /** Funder (bounty_added) or claimant (tripped). */
+  who: string;
+  amount?: bigint;
+  ledger: number;
+  tx: string;
+  at: string;
+}
+
+/** Recent bounty deposits and trips, newest first (as far back as the RPC keeps events). */
+export async function canaryEvents(canaryId: string, lookbackLedgers = 100_000): Promise<CanaryEvent[]> {
+  const latest = await server.getLatestLedger();
+  const filters = [{ type: "contract" as const, contractIds: [canaryId] }];
+  // RPC scans a bounded ledger window per request, so follow the cursor to the tip.
+  let page = await server.getEvents({ startLedger: Math.max(1, latest.sequence - lookbackLedgers), filters, limit: 200 })
+    .catch(() => server.getEvents({ startLedger: Math.max(1, latest.sequence - 17_280), filters, limit: 200 }));
+  const events = [...page.events];
+  for (let i = 0; i < 40 && page.cursor && page.events.length < 200; i++) {
+    const last = page.events.at(-1)?.ledger ?? 0;
+    if (last >= page.latestLedger) break;
+    const next = await server.getEvents({ cursor: page.cursor, filters, limit: 200 });
+    if (!next.events.length && next.cursor === page.cursor) break;
+    events.push(...next.events);
+    page = next;
+  }
+  const res = { events };
+  const out: CanaryEvent[] = [];
+  for (const e of res.events) {
+    const topics = e.topic.map((t) => scValToNative(t) as unknown);
+    const kind = topics[0];
+    if (kind !== "bounty_added" && kind !== "tripped") continue;
+    const value = scValToNative(e.value) as Record<string, unknown>;
+    out.push({
+      kind,
+      who: String(topics[1]),
+      amount: kind === "bounty_added" ? (value.amount as bigint) : undefined,
+      ledger: e.ledger,
+      tx: e.txHash,
+      at: e.ledgerClosedAt,
+    });
+  }
+  return out.reverse();
+}

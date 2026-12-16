@@ -11,7 +11,8 @@
     "web": "vite web",
     "web:build": "vite build web",
     "demo:passkey": "tsx src/demo.ts --passkey",
-    "costs": "tsx src/costs.ts"
+    "costs": "tsx src/costs.ts",
+    "watch": "tsx src/watch.ts"
   },
   "license": "MIT",
   "dependencies": {

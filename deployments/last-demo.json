@@ -1,16 +1,16 @@
 {
-  "ranAt": "2026-12-16T07:07:25.691Z",
+  "ranAt": "2026-12-16T08:03:14.848Z",
   "network": "testnet",
   "everydayKey": "Ed25519",
-  "lifeboat": "CAT4FPV3WQZRQSVBAZIZ6FQZE4M3CL3BYJPXZJWOU7SHLUS35SLBSRSA",
-  "drillCanary": "CBJMZVBCLCMNGJ66FBNKGAXUTGNOT7D32ASCLZIMOAR67WBUIDW7L2HL",
+  "lifeboat": "CBFMRFPLKQOZIAT2EKOP57APDRBYUGALIVWDDHH6OFJNMBIU3GPUFN7V",
+  "drillCanary": "CCW477LE63WRB5J5UIRWBL75XWFVMEVO2YLASOY22QPNQWGMHPWS26LH",
   "officialCanaries": [
     "CB53LLEO5MU6MRADTKZSZ27XZXRZ77OHSQRCLNW4BHQVILYLYRAAGJVW",
     "CDZHJSFX5OPJGOWD5DFQTCNGYSZDJ4OWJTTHFIAIRCARHFRVJRFEE3HL"
   ],
   "finalState": {
     "effectiveMode": "PqOnly",
-    "lockdown": "Canary(CBJMZVBCLCMNGJ66FBNKGAXUTGNOT7D32ASCLZIMOAR67WBUIDW7L2HL)",
+    "lockdown": "Canary(CCW477LE63WRB5J5UIRWBL75XWFVMEVO2YLASOY22QPNQWGMHPWS26LH)",
     "balanceXlm": 90
   },
   "steps": [
@@ -18,45 +18,53 @@
       "step": "Deploy Alice's Lifeboat (Ed25519 key + ML-DSA-65) in Classic mode and fund it with 100 XLM",
       "outcome": "accepted",
       "expected": true,
-      "tx": "ce862bd9e409db72b228c333eb185c07c7fce8adf794335015e8840115c5de8c",
-      "url": "https://stellar.expert/explorer/testnet/tx/ce862bd9e409db72b228c333eb185c07c7fce8adf794335015e8840115c5de8c"
+      "tx": "25047af04fcd59f88d67fa33fc3ea13993849d997229e45809ad56ef40ecce53",
+      "url": "https://stellar.expert/explorer/testnet/tx/25047af04fcd59f88d67fa33fc3ea13993849d997229e45809ad56ef40ecce53"
     },
     {
       "step": "Alice pays Bob 5 XLM with her Ed25519 key",
       "outcome": "accepted",
       "expected": true,
-      "tx": "92fa5d73d50321741f94677e3c151dc50249992423eb7e10554f1e3a6dc3a6ff",
-      "url": "https://stellar.expert/explorer/testnet/tx/92fa5d73d50321741f94677e3c151dc50249992423eb7e10554f1e3a6dc3a6ff"
+      "tx": "a4c76a56a591582e2c4542a2c571b1a9c28bb2151fb3292e78915240089c23eb",
+      "url": "https://stellar.expert/explorer/testnet/tx/a4c76a56a591582e2c4542a2c571b1a9c28bb2151fb3292e78915240089c23eb"
+    },
+    {
+      "step": "Silent thief forges Alice's Ed25519 key, skips the canary, and tries to take 50 XLM",
+      "outcome": "rejected",
+      "expected": true,
+      "tx": "a97e8e46a49cd4d80ae6d24798b3ff706c31853ecd71caf7fce34df5a10c61f2",
+      "url": "https://stellar.expert/explorer/testnet/tx/a97e8e46a49cd4d80ae6d24798b3ff706c31853ecd71caf7fce34df5a10c61f2",
+      "reason": "SpendingLimitExceeded (#10)"
     },
     {
       "step": "Attacker forging Alice's Ed25519 key tries to swap in their own ML-DSA key",
       "outcome": "rejected",
       "expected": true,
-      "tx": "213798f03423cdb5c18eaadb9f6f5c08b93ceffa54d766913de8d82c8914d7cb",
-      "url": "https://stellar.expert/explorer/testnet/tx/213798f03423cdb5c18eaadb9f6f5c08b93ceffa54d766913de8d82c8914d7cb",
+      "tx": "6b008e55e0d9c5c0a2e5ff7216df4175a5c11c7530503262744320e87407611a",
+      "url": "https://stellar.expert/explorer/testnet/tx/6b008e55e0d9c5c0a2e5ff7216df4175a5c11c7530503262744320e87407611a",
       "reason": "QuantumSignatureRequired (#3)"
     },
     {
       "step": "Q-Day: attacker forges the canary's Ed25519 signature and takes its 50 XLM bounty",
       "outcome": "accepted",
       "expected": true,
-      "tx": "16336e9344d4e79ea4c1156bbf220aa1cfb743ec1176bc89e13572a27cc5b836",
-      "url": "https://stellar.expert/explorer/testnet/tx/16336e9344d4e79ea4c1156bbf220aa1cfb743ec1176bc89e13572a27cc5b836"
+      "tx": "1f26952925e1ea12cfba34eab2d0ae6b1698f13a44d506936d0fdc8fd674f423",
+      "url": "https://stellar.expert/explorer/testnet/tx/1f26952925e1ea12cfba34eab2d0ae6b1698f13a44d506936d0fdc8fd674f423"
     },
     {
       "step": "Attacker tries to move 90 XLM out with a forged Ed25519 signature",
       "outcome": "rejected",
       "expected": true,
-      "tx": "3055453b176677860eb0ef33482188aa2414e7e6f61faf23212310ab424a372e",
-      "url": "https://stellar.expert/explorer/testnet/tx/3055453b176677860eb0ef33482188aa2414e7e6f61faf23212310ab424a372e",
+      "tx": "4eef83719a0f3f3801348bd8ba9cb77b8cf1cbc64f75bb350f2c4e8c4087a5fa",
+      "url": "https://stellar.expert/explorer/testnet/tx/4eef83719a0f3f3801348bd8ba9cb77b8cf1cbc64f75bb350f2c4e8c4087a5fa",
       "reason": "QuantumSignatureRequired (#3)"
     },
     {
       "step": "Alice pays Bob 5 XLM with her ML-DSA-65 key",
       "outcome": "accepted",
       "expected": true,
-      "tx": "35eb52dfed06cb11fde8612ec8cb7f488f03234a8d8379f038200c9a5bdf0766",
-      "url": "https://stellar.expert/explorer/testnet/tx/35eb52dfed06cb11fde8612ec8cb7f488f03234a8d8379f038200c9a5bdf0766"
+      "tx": "a5f526a7c443fb0483a26c578c3e77fcfecf06000a001708c363335e35eb7ada",
+      "url": "https://stellar.expert/explorer/testnet/tx/a5f526a7c443fb0483a26c578c3e77fcfecf06000a001708c363335e35eb7ada"
     },
     {
       "step": "Even with both keys, nobody can switch the account back to Classic mode",

@@ -35,6 +35,8 @@ export const LIFEBOAT_ERRORS: Record<number, string> = {
   7: "UnsupportedContext",
   8: "WrongClassicScheme",
   9: "BadWebAuthn",
+  10: "SpendingLimitExceeded",
+  11: "InvalidLimit",
 };
 
 export const nativeXlm = () => Asset.native().contractId(NETWORK.passphrase);
@@ -137,7 +139,7 @@ export function manage(p: {
   feePayer: Keypair;
   account: string;
   signer: AuthSigner;
-  fn: "set_mode" | "declare_emergency" | "rotate_classic_key" | "rotate_pq_key" | "add_canary" | "remove_canary";
+  fn: "set_mode" | "set_classic_limit" | "declare_emergency" | "rotate_classic_key" | "rotate_pq_key" | "add_canary" | "remove_canary";
   args?: xdr.ScVal[];
 } & Extra): Promise<TxResult> {
   return invoke({
@@ -171,18 +173,24 @@ export interface LifeboatStatus {
   lockdown: string | null;
   canaries: string[];
   balance: bigint;
+  /** Daily cap on what the classical key alone may move of the token, if set. */
+  classicLimit: bigint | null;
+  /** What the classical key alone has moved of the token today. */
+  classicSpent: bigint;
 }
 
 const view = (contract: string, fn: string, args: xdr.ScVal[] = []) =>
   Operation.invokeContractFunction({ contract, function: fn, args });
 
 export async function lifeboatStatus(viewer: string, id: string, token = nativeXlm()): Promise<LifeboatStatus> {
-  const [mode, eff, lock, canaries, balance] = await Promise.all([
+  const [mode, eff, lock, canaries, balance, limit, spent] = await Promise.all([
     read(viewer, view(id, "mode")),
     read(viewer, view(id, "effective_mode")),
     read(viewer, view(id, "lockdown")),
     read(viewer, view(id, "canaries")),
     read(viewer, view(token, "balance", [addr(id)])),
+    read(viewer, view(id, "classic_limit", [addr(token)])),
+    read(viewer, view(id, "classic_spent", [addr(token)])),
   ]);
   const l = scValToNative(lock) as [string, string?] | undefined;
   return {
@@ -192,6 +200,8 @@ export async function lifeboatStatus(viewer: string, id: string, token = nativeX
     lockdown: l ? (l[1] ? `${l[0]}(${l[1]})` : l[0]) : null,
     canaries: scValToNative(canaries) as string[],
     balance: scValToNative(balance) as bigint,
+    classicLimit: (scValToNative(limit) as bigint | undefined) ?? null,
+    classicSpent: scValToNative(spent) as bigint,
   };
 }
 
