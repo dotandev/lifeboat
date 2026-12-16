@@ -537,3 +537,150 @@ mod passkey {
         }
     }
 }
+
+// ---------------------------------------------------------------- classical spending caps
+
+mod caps {
+    use super::*;
+    use soroban_sdk::testutils::Ledger as _;
+
+    fn token_call(s: &Setup, token: &Address, name: &str, amount: i128) -> Vec<Context> {
+        let me = s.account.address.clone();
+        let other = Address::generate(&s.env);
+        let args: Vec<soroban_sdk::Val> = match name {
+            "burn" => vec![&s.env, me.into_val(&s.env), amount.into_val(&s.env)],
+            "approve" => vec![
+                &s.env,
+                me.into_val(&s.env),
+                other.into_val(&s.env),
+                amount.into_val(&s.env),
+                1000_u32.into_val(&s.env),
+            ],
+            _ => vec![
+                &s.env,
+                me.into_val(&s.env),
+                other.into_val(&s.env),
+                amount.into_val(&s.env),
+            ],
+        };
+        vec![
+            &s.env,
+            Context::Contract(ContractContext {
+                contract: token.clone(),
+                fn_name: Symbol::new(&s.env, name),
+                args,
+            }),
+        ]
+    }
+
+    fn capped(limit: i128) -> (Setup<'static>, Address) {
+        let s = setup(Mode::Classic);
+        let token = Address::generate(&s.env);
+        s.env.mock_all_auths();
+        s.account.set_classic_limit(&token, &Some(limit));
+        s.env.set_auths(&[]);
+        (s, token)
+    }
+
+    #[test]
+    fn silent_attacker_is_capped_per_day() {
+        let (s, token) = capped(100);
+        let stolen = s.sign(Some(&s.keys.classic), None);
+        assert_eq!(
+            s.check(stolen.clone(), &token_call(&s, &token, "transfer", 60)),
+            Ok(())
+        );
+        assert_eq!(s.account.classic_spent(&token), 60);
+        assert_eq!(
+            s.check(stolen.clone(), &token_call(&s, &token, "transfer", 41)),
+            Err(Error::SpendingLimitExceeded)
+        );
+        assert_eq!(
+            s.check(stolen, &token_call(&s, &token, "transfer", 40)),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn cap_resets_the_next_day() {
+        let (s, token) = capped(100);
+        let sig = s.sign(Some(&s.keys.classic), None);
+        assert_eq!(
+            s.check(sig.clone(), &token_call(&s, &token, "transfer", 100)),
+            Ok(())
+        );
+        s.env
+            .ledger()
+            .with_mut(|l| l.timestamp += crate::DAY_SECONDS);
+        assert_eq!(s.account.classic_spent(&token), 0);
+        assert_eq!(
+            s.check(sig, &token_call(&s, &token, "transfer", 100)),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn ml_dsa_signature_lifts_the_cap() {
+        let (s, token) = capped(100);
+        let big = token_call(&s, &token, "transfer", 1_000_000);
+        assert_eq!(
+            s.check(s.sign(Some(&s.keys.classic), None), &big),
+            Err(Error::SpendingLimitExceeded)
+        );
+        assert_eq!(s.check(s.sign(None, Some(&s.keys.pq)), &big), Ok(()));
+        assert_eq!(
+            s.check(s.sign(Some(&s.keys.classic), Some(&s.keys.pq)), &big),
+            Ok(())
+        );
+        assert_eq!(s.account.classic_spent(&token), 0);
+    }
+
+    #[test]
+    fn approvals_and_burns_count_too() {
+        let (s, token) = capped(100);
+        let sig = s.sign(Some(&s.keys.classic), None);
+        assert_eq!(
+            s.check(sig.clone(), &token_call(&s, &token, "approve", 101)),
+            Err(Error::SpendingLimitExceeded)
+        );
+        assert_eq!(
+            s.check(sig.clone(), &token_call(&s, &token, "burn", 70)),
+            Ok(())
+        );
+        assert_eq!(
+            s.check(sig, &token_call(&s, &token, "approve", 31)),
+            Err(Error::SpendingLimitExceeded)
+        );
+    }
+
+    #[test]
+    fn uncapped_tokens_are_unaffected() {
+        let (s, _) = capped(100);
+        let other = Address::generate(&s.env);
+        assert_eq!(
+            s.check(
+                s.sign(Some(&s.keys.classic), None),
+                &token_call(&s, &other, "transfer", 1_000_000)
+            ),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn only_the_quantum_key_can_change_caps() {
+        let (s, _) = capped(100);
+        assert_eq!(
+            s.check(
+                s.sign(Some(&s.keys.classic), None),
+                &s.self_call("set_classic_limit")
+            ),
+            Err(Error::QuantumSignatureRequired)
+        );
+        s.env.mock_all_auths();
+        assert_eq!(
+            s.account
+                .try_set_classic_limit(&Address::generate(&s.env), &Some(-1)),
+            Err(Ok(Error::InvalidLimit))
+        );
+    }
+}

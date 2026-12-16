@@ -21,13 +21,16 @@
 //! - [`Mode::PqOnly`]: only the ML-DSA key counts.
 //! - In every mode, changing the account itself (keys, mode, canaries) needs the ML-DSA key, so a
 //!   stolen or forged classical key can never lock the owner out.
+//! - Optional **classical spending caps**: per token, how much the classical key alone may move in
+//!   a day. Anything above needs the ML-DSA key. This bounds the damage a *silent* quantum attacker
+//!   (one who forges keys but never claims a canary) can do in `Classic` mode.
 #![no_std]
 
 use soroban_sdk::{
     auth::{Context, CustomAccountInterface},
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
     crypto::Hash,
-    Address, Bytes, BytesN, Env, Vec,
+    symbol_short, Address, Bytes, BytesN, Env, Symbol, TryFromVal, Val, Vec,
 };
 
 #[cfg(test)]
@@ -129,6 +132,21 @@ pub enum Error {
     WrongClassicScheme = 8,
     /// The passkey assertion is malformed or was made for another payload.
     BadWebAuthn = 9,
+    /// The classical key alone has used up today's cap for this token. Sign with ML-DSA too.
+    SpendingLimitExceeded = 10,
+    /// A spending cap must not be negative.
+    InvalidLimit = 11,
+}
+
+/// Seconds in one spending window.
+pub const DAY_SECONDS: u64 = 86_400;
+
+/// What the classical key alone has moved of one token in the current window.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Spent {
+    pub day: u64,
+    pub amount: i128,
 }
 
 #[contractclient(name = "CanaryClient")]
@@ -141,6 +159,14 @@ pub trait CanaryInterface {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct QuantumLockdown {
     pub reason: Lockdown,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LimitChanged {
+    #[topic]
+    pub token: Address,
+    pub limit: Option<i128>,
 }
 
 #[contractevent]
@@ -164,6 +190,8 @@ enum DataKey {
     Mode,
     Canaries,
     Lockdown,
+    Limit(Address),
+    Spent(Address),
 }
 
 const DAY_IN_LEDGERS: u32 = 17_280;
@@ -254,6 +282,20 @@ impl Lifeboat {
         Ok(())
     }
 
+    /// Cap what the classical key alone may move of `token` per day (`None` removes the cap).
+    /// Above the cap, transfers, burns and approvals need the ML-DSA signature too.
+    pub fn set_classic_limit(env: Env, token: Address, limit: Option<i128>) -> Result<(), Error> {
+        require_self(&env);
+        let s = env.storage().instance();
+        match limit {
+            Some(l) if l < 0 => return Err(Error::InvalidLimit),
+            Some(l) => s.set(&DataKey::Limit(token.clone()), &l),
+            None => s.remove(&DataKey::Limit(token.clone())),
+        }
+        LimitChanged { token, limit }.publish(&env);
+        Ok(())
+    }
+
     // ------------------------------------------------------------------
     // Views
     // ------------------------------------------------------------------
@@ -278,6 +320,24 @@ impl Lifeboat {
 
     pub fn canaries(env: Env) -> Vec<Address> {
         canaries(&env)
+    }
+
+    /// Daily cap on what the classical key alone may move of `token`, if any.
+    pub fn classic_limit(env: Env, token: Address) -> Option<i128> {
+        env.storage().instance().get(&DataKey::Limit(token))
+    }
+
+    /// How much of `token` the classical key alone has moved today.
+    pub fn classic_spent(env: Env, token: Address) -> i128 {
+        let today = env.ledger().timestamp() / DAY_SECONDS;
+        match env
+            .storage()
+            .instance()
+            .get::<_, Spent>(&DataKey::Spent(token))
+        {
+            Some(s) if s.day == today => s.amount,
+            _ => 0,
+        }
     }
 
     pub fn classic_key(env: Env) -> ClassicKey {
@@ -343,6 +403,12 @@ impl CustomAccountInterface for Lifeboat {
                 // Touching the account itself (keys, mode, canaries) always needs the PQ key.
                 Context::Contract(c) if c.contract == me && !pq_signed => {
                     return Err(Error::QuantumSignatureRequired)
+                }
+                // Value leaving on the classical key alone counts against that token's daily cap.
+                Context::Contract(c) if !pq_signed => {
+                    if let Some(amount) = outflow(&env, &c.fn_name, &c.args) {
+                        spend_classic(&env, &c.contract, amount)?;
+                    }
                 }
                 Context::Contract(_) => {}
                 Context::CreateContractHostFn(_) | Context::CreateContractWithCtorHostFn(_) => {
@@ -442,6 +508,46 @@ fn base64url_32(bytes: &[u8; 32]) -> [u8; 43] {
         i += 3;
     }
     out
+}
+
+/// Amount a SEP-41 token call moves out of (or exposes from) this account: `transfer(from, to,
+/// amount)`, `approve(from, spender, amount, live_until)` and `burn(from, amount)`. Any value a
+/// DeFi contract pulls from the account shows up as one of these nested token calls.
+fn outflow(env: &Env, fn_name: &Symbol, args: &Vec<Val>) -> Option<i128> {
+    let at = if *fn_name == symbol_short!("transfer") || *fn_name == symbol_short!("approve") {
+        2
+    } else if *fn_name == symbol_short!("burn") {
+        1
+    } else {
+        return None;
+    };
+    args.get(at).and_then(|v| i128::try_from_val(env, &v).ok())
+}
+
+fn spend_classic(env: &Env, token: &Address, amount: i128) -> Result<(), Error> {
+    let s = env.storage().instance();
+    let Some(limit) = s.get::<_, i128>(&DataKey::Limit(token.clone())) else {
+        return Ok(());
+    };
+    let today = env.ledger().timestamp() / DAY_SECONDS;
+    let spent = match s.get::<_, Spent>(&DataKey::Spent(token.clone())) {
+        Some(x) if x.day == today => x.amount,
+        _ => 0,
+    };
+    let total = spent
+        .checked_add(amount.max(0))
+        .ok_or(Error::SpendingLimitExceeded)?;
+    if total > limit {
+        return Err(Error::SpendingLimitExceeded);
+    }
+    s.set(
+        &DataKey::Spent(token.clone()),
+        &Spent {
+            day: today,
+            amount: total,
+        },
+    );
+    Ok(())
 }
 
 /// Look at the canaries; latch into lockdown the first time one has fallen.
