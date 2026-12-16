@@ -13,7 +13,10 @@ use soroban_sdk::{
     vec, Address, BytesN, Env, IntoVal, String, Symbol, Vec,
 };
 
-use crate::{Error, Lifeboat, LifeboatClient, Lockdown, Mode, Signatures, ML_DSA_CONTEXT};
+use crate::{
+    ClassicKey, ClassicSignature, Error, Lifeboat, LifeboatClient, Lockdown, Mode, Signatures,
+    WebAuthn, ML_DSA_CONTEXT,
+};
 
 struct Keys {
     classic: SigningKey,
@@ -58,7 +61,10 @@ fn setup<'a>(mode: Mode) -> Setup<'a> {
     let account_id = env.register(
         Lifeboat,
         (
-            BytesN::from_array(&env, &keys.classic.verifying_key().to_bytes()),
+            ClassicKey::Ed25519(BytesN::from_array(
+                &env,
+                &keys.classic.verifying_key().to_bytes(),
+            )),
             BytesN::from_array(&env, &keys.pq_pub),
             mode,
             vec![&env, canary_id.clone()],
@@ -81,7 +87,9 @@ impl Setup<'_> {
     fn sign(&self, classic: Option<&SigningKey>, pq: Option<&ml_dsa_65::PrivateKey>) -> Signatures {
         let msg = self.payload().to_array();
         Signatures {
-            ed25519: classic.map(|k| BytesN::from_array(&self.env, &k.sign(&msg).to_bytes())),
+            classic: classic.map_or(ClassicSignature::None, |k| {
+                ClassicSignature::Ed25519(BytesN::from_array(&self.env, &k.sign(&msg).to_bytes()))
+            }),
             ml_dsa: pq.map(|k| {
                 let sig = k.try_sign(&msg, ML_DSA_CONTEXT).unwrap();
                 BytesN::from_array(&self.env, &sig)
@@ -192,7 +200,7 @@ fn ml_dsa_signature_is_bound_to_lifeboat_context() {
     // Same key, same payload, but signed without the `lifeboat-v1` context.
     let sig = s.keys.pq.try_sign(&s.payload().to_array(), b"").unwrap();
     let sigs = Signatures {
-        ed25519: None,
+        classic: ClassicSignature::None,
         ml_dsa: Some(BytesN::from_array(&s.env, &sig)),
     };
     let res = s.env.try_invoke_contract_check_auth::<Error>(
@@ -355,10 +363,11 @@ fn key_rotation_and_mode_changes() {
     let fresh = keys(5);
     s.account
         .rotate_pq_key(&BytesN::from_array(&s.env, &fresh.pq_pub));
-    s.account.rotate_classic_key(&BytesN::from_array(
-        &s.env,
-        &fresh.classic.verifying_key().to_bytes(),
-    ));
+    s.account
+        .rotate_classic_key(&ClassicKey::Ed25519(BytesN::from_array(
+            &s.env,
+            &fresh.classic.verifying_key().to_bytes(),
+        )));
     s.env.set_auths(&[]);
     assert_eq!(
         s.check(s.sign(Some(&fresh.classic), Some(&fresh.pq)), &s.payment()),
@@ -377,4 +386,154 @@ fn canary_list_is_bounded() {
         s.account.try_add_canary(&Address::generate(&s.env)),
         Err(Ok(Error::TooManyCanaries))
     );
+}
+
+// ---------------------------------------------------------------- Passkeys (WebAuthn, secp256r1)
+
+mod passkey {
+    use super::*;
+    use p256::ecdsa::{Signature, SigningKey as P256Key};
+    use sha2::{Digest, Sha256};
+    use soroban_sdk::Bytes;
+
+    fn b64url(bytes: &[u8]) -> std::string::String {
+        use base64::Engine as _;
+        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)
+    }
+
+    pub struct Passkey(pub P256Key);
+
+    impl Passkey {
+        pub fn new() -> Self {
+            Passkey(P256Key::from_slice(&[7; 32]).unwrap())
+        }
+
+        pub fn public(&self, env: &Env) -> ClassicKey {
+            let point = self.0.verifying_key().to_encoded_point(false);
+            ClassicKey::Passkey(BytesN::from_array(
+                env,
+                point.as_bytes().try_into().unwrap(),
+            ))
+        }
+
+        /// What a browser returns from `navigator.credentials.get({challenge: payload})`.
+        pub fn assert(&self, env: &Env, challenge: &[u8; 32], flags: u8) -> ClassicSignature {
+            let mut auth_data = std::vec![0x49u8; 32]; // rpIdHash
+            auth_data.push(flags);
+            auth_data.extend_from_slice(&[0, 0, 0, 1]);
+            let client_data = std::format!(
+                r#"{{"type":"webauthn.get","challenge":"{}","origin":"https://dotandev.github.io","crossOrigin":false}}"#,
+                b64url(challenge)
+            );
+            let mut signed = auth_data.clone();
+            signed.extend_from_slice(&Sha256::digest(client_data.as_bytes()));
+            let sig: Signature = self.0.sign(&signed);
+            let sig = sig.normalize_s().unwrap_or(sig);
+            ClassicSignature::Passkey(WebAuthn {
+                authenticator_data: Bytes::from_slice(env, &auth_data),
+                client_data_json: Bytes::from_slice(env, client_data.as_bytes()),
+                signature: BytesN::from_array(env, &sig.to_bytes().into()),
+            })
+        }
+    }
+
+    fn passkey_setup<'a>(mode: Mode) -> (Setup<'a>, Passkey) {
+        let s = setup(mode);
+        let pk = Passkey::new();
+        s.env.mock_all_auths();
+        s.account.rotate_classic_key(&pk.public(&s.env));
+        s.env.set_auths(&[]);
+        (s, pk)
+    }
+
+    fn with(classic: ClassicSignature, ml_dsa: Option<BytesN<3309>>) -> Signatures {
+        Signatures { classic, ml_dsa }
+    }
+
+    #[test]
+    fn face_id_pays_in_classic_mode() {
+        let (s, pk) = passkey_setup(Mode::Classic);
+        let a = pk.assert(&s.env, &s.payload().to_array(), 0x05);
+        assert_eq!(s.check(with(a, None), &s.payment()), Ok(()));
+    }
+
+    #[test]
+    fn assertion_for_another_payload_is_refused() {
+        let (s, pk) = passkey_setup(Mode::Classic);
+        let a = pk.assert(&s.env, &[1; 32], 0x05);
+        assert_eq!(
+            s.check(with(a, None), &s.payment()),
+            Err(Error::BadWebAuthn)
+        );
+    }
+
+    #[test]
+    fn assertion_without_user_presence_is_refused() {
+        let (s, pk) = passkey_setup(Mode::Classic);
+        let a = pk.assert(&s.env, &s.payload().to_array(), 0x04);
+        assert_eq!(
+            s.check(with(a, None), &s.payment()),
+            Err(Error::BadWebAuthn)
+        );
+    }
+
+    #[test]
+    #[should_panic]
+    fn tampered_client_data_aborts() {
+        let (s, pk) = passkey_setup(Mode::Classic);
+        let ClassicSignature::Passkey(mut a) = pk.assert(&s.env, &s.payload().to_array(), 0x05)
+        else {
+            unreachable!()
+        };
+        let mut json = std::vec![0u8; a.client_data_json.len() as usize];
+        a.client_data_json.copy_into_slice(&mut json);
+        let json = std::string::String::from_utf8(json)
+            .unwrap()
+            .replace("dotandev.github.io", "evil.example");
+        a.client_data_json = Bytes::from_slice(&s.env, json.as_bytes());
+        let _ = s.check(with(ClassicSignature::Passkey(a), None), &s.payment());
+    }
+
+    #[test]
+    fn ed25519_signature_does_not_fit_a_passkey_account() {
+        let (s, _) = passkey_setup(Mode::Classic);
+        assert_eq!(
+            s.check(s.sign(Some(&s.keys.classic), None), &s.payment()),
+            Err(Error::WrongClassicScheme)
+        );
+    }
+
+    #[test]
+    fn passkey_and_ml_dsa_together_satisfy_hybrid() {
+        let (s, pk) = passkey_setup(Mode::Hybrid);
+        let msg = s.payload().to_array();
+        let pq = s.sign(None, Some(&s.keys.pq)).ml_dsa;
+        assert_eq!(
+            s.check(with(pk.assert(&s.env, &msg, 0x05), pq), &s.payment()),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn qday_locks_out_the_passkey_too() {
+        let (s, pk) = passkey_setup(Mode::Classic);
+        s.trip_canary();
+        let a = pk.assert(&s.env, &s.payload().to_array(), 0x05);
+        assert_eq!(
+            s.check(with(a, None), &s.payment()),
+            Err(Error::QuantumSignatureRequired)
+        );
+        assert_eq!(
+            s.check(s.sign(None, Some(&s.keys.pq)), &s.payment()),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn contract_base64url_matches_browsers() {
+        for seed in 0..=255u8 {
+            let bytes = [seed.wrapping_mul(37); 32].map(|b| b ^ seed);
+            assert_eq!(&crate::base64url_32(&bytes)[..], b64url(&bytes).as_bytes());
+        }
+    }
 }

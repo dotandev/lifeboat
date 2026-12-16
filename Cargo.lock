@@ -1177,10 +1177,13 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 name = "lifeboat"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "canary",
  "ed25519-dalek",
  "fips204",
+ "p256",
  "rand",
+ "sha2",
  "soroban-sdk",
 ]
 

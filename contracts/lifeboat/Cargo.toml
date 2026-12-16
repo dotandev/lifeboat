@@ -18,3 +18,6 @@ canary = { path = "../canary" }
 ed25519-dalek = { version = "2", features = ["rand_core"] }
 fips204 = "0.4"
 rand = "0.8"
+p256 = { version = "0.13", features = ["ecdsa"] }
+sha2 = "0.10"
+base64 = "0.22"

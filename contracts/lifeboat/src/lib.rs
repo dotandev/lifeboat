@@ -4,7 +4,8 @@
 //! post-quantum-only signing **on** Q-day, without its owner having to notice.
 //!
 //! It holds two keys:
-//! - a classical **Ed25519** key, convenient and supported everywhere;
+//! - a classical key for everyday use: an **Ed25519** key, or a **passkey** (WebAuthn, secp256r1:
+//!   Face ID, Touch ID, Windows Hello, a YubiKey). Both fall to Shor's algorithm;
 //! - a post-quantum **ML-DSA-65** key (FIPS 204), verified on-chain by the host function added in
 //!   Protocol 30.
 //!
@@ -53,12 +54,45 @@ pub enum Mode {
     PqOnly = 2,
 }
 
+/// Longest WebAuthn `clientDataJSON` the account will read.
+pub const MAX_CLIENT_DATA_LEN: u32 = 1024;
+
+/// The classical, everyday key. Convenient today, forgeable on Q-day.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum ClassicKey {
+    /// Raw Ed25519 public key.
+    Ed25519(BytesN<32>),
+    /// WebAuthn passkey: uncompressed secp256r1 public key (`0x04 || x || y`).
+    Passkey(BytesN<65>),
+}
+
+/// A WebAuthn assertion, as returned by `navigator.credentials.get()`.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WebAuthn {
+    pub authenticator_data: Bytes,
+    /// Must carry the base64url signature payload as its `challenge`.
+    pub client_data_json: Bytes,
+    /// Compact `r || s`, low-S.
+    pub signature: BytesN<64>,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum ClassicSignature {
+    /// No classical signature (post-quantum only).
+    None,
+    Ed25519(BytesN<64>),
+    Passkey(WebAuthn),
+}
+
 /// What a wallet attaches to an authorization for this account.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Signatures {
-    /// Ed25519 signature over the 32-byte signature payload.
-    pub ed25519: Option<BytesN<64>>,
+    /// Signature by the classical key over the 32-byte signature payload.
+    pub classic: ClassicSignature,
     /// ML-DSA-65 signature over the 32-byte signature payload, context `lifeboat-v1`.
     pub ml_dsa: Option<BytesN<3309>>,
 }
@@ -91,6 +125,10 @@ pub enum Error {
     UnknownCanary = 6,
     /// This account does not deploy contracts on its owner's behalf.
     UnsupportedContext = 7,
+    /// The classical signature is not of the kind the classical key needs.
+    WrongClassicScheme = 8,
+    /// The passkey assertion is malformed or was made for another payload.
+    BadWebAuthn = 9,
 }
 
 #[contractclient(name = "CanaryClient")]
@@ -139,7 +177,7 @@ pub struct Lifeboat;
 impl Lifeboat {
     pub fn __constructor(
         env: Env,
-        classic_key: BytesN<32>,
+        classic_key: ClassicKey,
         pq_key: BytesN<1952>,
         mode: Mode,
         canaries: Vec<Address>,
@@ -179,7 +217,8 @@ impl Lifeboat {
         }
     }
 
-    pub fn rotate_classic_key(env: Env, classic_key: BytesN<32>) {
+    /// Replace the everyday key, e.g. move from a seed-phrase Ed25519 key to a passkey.
+    pub fn rotate_classic_key(env: Env, classic_key: ClassicKey) {
         require_self(&env);
         env.storage()
             .instance()
@@ -241,7 +280,7 @@ impl Lifeboat {
         canaries(&env)
     }
 
-    pub fn classic_key(env: Env) -> BytesN<32> {
+    pub fn classic_key(env: Env) -> ClassicKey {
         env.storage().instance().get(&DataKey::ClassicKey).unwrap()
     }
 
@@ -282,14 +321,12 @@ impl CustomAccountInterface for Lifeboat {
         };
         // After Q-day a classical signature proves nothing, so don't even look at it.
         let classic_signed = mode != Mode::PqOnly
-            && match &signatures.ed25519 {
-                Some(sig) => {
-                    let pk: BytesN<32> =
-                        env.storage().instance().get(&DataKey::ClassicKey).unwrap();
-                    env.crypto().ed25519_verify(&pk, &payload, sig);
+            && match &signatures.classic {
+                ClassicSignature::None => false,
+                sig => {
+                    verify_classic(&env, &signature_payload, sig)?;
                     true
                 }
-                None => false,
             };
 
         match mode {
@@ -315,6 +352,96 @@ impl CustomAccountInterface for Lifeboat {
         }
         Ok(())
     }
+}
+
+fn verify_classic(env: &Env, payload: &Hash<32>, sig: &ClassicSignature) -> Result<(), Error> {
+    let key: ClassicKey = env.storage().instance().get(&DataKey::ClassicKey).unwrap();
+    match (key, sig) {
+        (ClassicKey::Ed25519(pk), ClassicSignature::Ed25519(sig)) => {
+            env.crypto()
+                .ed25519_verify(&pk, &payload.to_bytes().into(), sig);
+        }
+        (ClassicKey::Passkey(pk), ClassicSignature::Passkey(assertion)) => {
+            verify_webauthn(env, &pk, payload, assertion)?;
+        }
+        _ => return Err(Error::WrongClassicScheme),
+    }
+    Ok(())
+}
+
+/// WebAuthn (level 2) assertion check: the user was present, `clientDataJSON` is a `webauthn.get`
+/// for exactly this payload, and the passkey signed `authenticatorData || sha256(clientDataJSON)`.
+fn verify_webauthn(
+    env: &Env,
+    pk: &BytesN<65>,
+    payload: &Hash<32>,
+    a: &WebAuthn,
+) -> Result<(), Error> {
+    // authenticatorData = rpIdHash (32) || flags (1) || signCount (4) || ...
+    if a.authenticator_data.len() < 37 || a.authenticator_data.get_unchecked(32) & 0x01 == 0 {
+        return Err(Error::BadWebAuthn);
+    }
+    let len = a.client_data_json.len();
+    if len > MAX_CLIENT_DATA_LEN {
+        return Err(Error::BadWebAuthn);
+    }
+    let mut buf = [0u8; MAX_CLIENT_DATA_LEN as usize];
+    let json = &mut buf[..len as usize];
+    a.client_data_json.copy_into_slice(json);
+    let challenge = base64url_32(&payload.to_array());
+    if !json_has(json, b"\"type\":\"webauthn.get\"")
+        || !json_has_string(json, b"\"challenge\":\"", &challenge)
+    {
+        return Err(Error::BadWebAuthn);
+    }
+
+    let mut signed = a.authenticator_data.clone();
+    signed.append(&env.crypto().sha256(&a.client_data_json).to_bytes().into());
+    let digest = env.crypto().sha256(&signed);
+    env.crypto().secp256r1_verify(pk, &digest, &a.signature);
+    Ok(())
+}
+
+fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
+    hay.windows(needle.len()).position(|w| w == needle)
+}
+
+fn json_has(json: &[u8], needle: &[u8]) -> bool {
+    find(json, needle).is_some()
+}
+
+/// `key` (which ends in the opening quote) followed by exactly `value` and a closing quote.
+fn json_has_string(json: &[u8], key: &[u8], value: &[u8]) -> bool {
+    match find(json, key) {
+        Some(i) => {
+            let start = i + key.len();
+            let end = start + value.len();
+            end < json.len() && &json[start..end] == value && json[end] == b'"'
+        }
+        None => false,
+    }
+}
+
+/// Unpadded base64url of 32 bytes (43 characters), as browsers encode WebAuthn challenges.
+fn base64url_32(bytes: &[u8; 32]) -> [u8; 43] {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let mut out = [0u8; 43];
+    let mut o = 0;
+    let mut i = 0;
+    while i < 32 {
+        let b0 = bytes[i] as u32;
+        let b1 = if i + 1 < 32 { bytes[i + 1] as u32 } else { 0 };
+        let b2 = if i + 2 < 32 { bytes[i + 2] as u32 } else { 0 };
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        let chars = [(n >> 18) & 63, (n >> 12) & 63, (n >> 6) & 63, n & 63];
+        let take = if i + 3 <= 32 { 4 } else { 1 + (32 - i) };
+        for c in chars.iter().take(take) {
+            out[o] = ALPHABET[*c as usize];
+            o += 1;
+        }
+        i += 3;
+    }
+    out
 }
 
 /// Look at the canaries; latch into lockdown the first time one has fallen.
