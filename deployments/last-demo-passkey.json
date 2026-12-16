@@ -1,0 +1,68 @@
+{
+  "ranAt": "2026-12-16T06:58:49.930Z",
+  "network": "testnet",
+  "everydayKey": "Passkey (WebAuthn, secp256r1)",
+  "lifeboat": "CDQLXDIIMASEVQ3SHYBH34J3QLTBMBBI72MKQIQYJHBQ52EKCKKU3W6B",
+  "drillCanary": "CB3TGN72C2MSM6NUKODZKXC77JGQK7IBR3W4FIRUW25PV7U5HA3YKJIW",
+  "officialCanaries": [
+    "CB53LLEO5MU6MRADTKZSZ27XZXRZ77OHSQRCLNW4BHQVILYLYRAAGJVW",
+    "CDZHJSFX5OPJGOWD5DFQTCNGYSZDJ4OWJTTHFIAIRCARHFRVJRFEE3HL"
+  ],
+  "finalState": {
+    "effectiveMode": "PqOnly",
+    "lockdown": "Canary(CB3TGN72C2MSM6NUKODZKXC77JGQK7IBR3W4FIRUW25PV7U5HA3YKJIW)",
+    "balanceXlm": 90
+  },
+  "steps": [
+    {
+      "step": "Deploy Alice's Lifeboat (passkey + ML-DSA-65) in Classic mode and fund it with 100 XLM",
+      "outcome": "accepted",
+      "expected": true,
+      "tx": "f6b9c8b2816a1ad93913a7779ac0f89590c3341284be27232b89fd130be9d599",
+      "url": "https://stellar.expert/explorer/testnet/tx/f6b9c8b2816a1ad93913a7779ac0f89590c3341284be27232b89fd130be9d599"
+    },
+    {
+      "step": "Alice pays Bob 5 XLM with her passkey",
+      "outcome": "accepted",
+      "expected": true,
+      "tx": "1368d757a8e6aeb0201e198a44034f1200ed13a4f9051562c623931034f9cd0e",
+      "url": "https://stellar.expert/explorer/testnet/tx/1368d757a8e6aeb0201e198a44034f1200ed13a4f9051562c623931034f9cd0e"
+    },
+    {
+      "step": "Attacker forging Alice's passkey tries to swap in their own ML-DSA key",
+      "outcome": "rejected",
+      "expected": true,
+      "tx": "11562a6f2f014531eed498779b2106a2a39778c218e5abd39eb150ef245ca0b2",
+      "url": "https://stellar.expert/explorer/testnet/tx/11562a6f2f014531eed498779b2106a2a39778c218e5abd39eb150ef245ca0b2",
+      "reason": "QuantumSignatureRequired (#3)"
+    },
+    {
+      "step": "Q-Day: attacker forges the canary's P-256 signature and takes its 50 XLM bounty",
+      "outcome": "accepted",
+      "expected": true,
+      "tx": "be8282d40ae699b5c689862765e06ccdc87ebebc4743bd4e6ce414fdbe0067dc",
+      "url": "https://stellar.expert/explorer/testnet/tx/be8282d40ae699b5c689862765e06ccdc87ebebc4743bd4e6ce414fdbe0067dc"
+    },
+    {
+      "step": "Attacker tries to move 90 XLM out with a forged passkey signature",
+      "outcome": "rejected",
+      "expected": true,
+      "tx": "ff7b83eb81a94328a23720d34e51516fdfa29011f0556185d32177420e99bc11",
+      "url": "https://stellar.expert/explorer/testnet/tx/ff7b83eb81a94328a23720d34e51516fdfa29011f0556185d32177420e99bc11",
+      "reason": "QuantumSignatureRequired (#3)"
+    },
+    {
+      "step": "Alice pays Bob 5 XLM with her ML-DSA-65 key",
+      "outcome": "accepted",
+      "expected": true,
+      "tx": "777ad0f7e4385f363c0e7e4eff0ec3c9445d0a006ac22897672f9c1d92f23261",
+      "url": "https://stellar.expert/explorer/testnet/tx/777ad0f7e4385f363c0e7e4eff0ec3c9445d0a006ac22897672f9c1d92f23261"
+    },
+    {
+      "step": "Even with both keys, nobody can switch the account back to Classic mode",
+      "outcome": "rejected",
+      "expected": true,
+      "reason": "QuantumLocked (#4)"
+    }
+  ]
+}

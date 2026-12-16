@@ -9,13 +9,16 @@
     "typecheck": "tsc -p . && tsc -p web",
     "test": "tsx --test src/*.test.ts",
     "web": "vite web",
-    "web:build": "vite build web"
+    "web:build": "vite build web",
+    "demo:passkey": "tsx src/demo.ts --passkey",
+    "costs": "tsx src/costs.ts"
   },
   "license": "MIT",
   "dependencies": {
     "@noble/curves": "^2.5.0",
     "@noble/hashes": "^2.5.0",
     "@noble/post-quantum": "^0.8.0",
+    "@scure/bip39": "^2.5.0",
     "@stellar/stellar-sdk": "^17.5.0"
   },
   "devDependencies": {

@@ -180,3 +180,44 @@ function describeEvents(events: unknown[] | undefined): string {
     })
     .join("\n");
 }
+
+export interface Cost {
+  /** Minimum resource fee, in XLM. */
+  feeXlm: number;
+  /** CPU instructions used. */
+  instructions: number;
+  /** Envelope size in bytes, signatures included. */
+  bytes: number;
+}
+
+/** Simulate a call with signed auth and report what it would cost. Sends nothing. */
+export async function measure(opts: { source: Keypair; operation: xdr.Operation; signAuth: AuthSigner }): Promise<Cost> {
+  const loaded = await server.getAccount(opts.source.publicKey());
+  const build = (op: xdr.Operation) =>
+    new TransactionBuilder(new Account(opts.source.publicKey(), loaded.sequenceNumber()), {
+      fee: BASE_FEE,
+      networkPassphrase: NETWORK.passphrase,
+    })
+      .addOperation(op)
+      .setTimeout(120)
+      .build();
+  const tx = build(opts.operation);
+  const sim = await server.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(sim)) throw new SimulationError(sim.error);
+  const latest = (await server.getLatestLedger()).sequence;
+  const signed = build(
+    Operation.invokeHostFunction({
+      func: (tx.operations[0] as Operation.InvokeHostFunction).func,
+      auth: await Promise.all((sim.result?.auth ?? []).map(async (e) => (await opts.signAuth(e, latest + 100)) ?? e)),
+    }),
+  );
+  const s = await server.simulateTransaction(signed);
+  if (rpc.Api.isSimulationError(s)) throw new SimulationError(s.error);
+  const prepared = rpc.assembleTransaction(signed, s).build();
+  prepared.sign(opts.source);
+  return {
+    feeXlm: Number(s.minResourceFee) / 1e7,
+    instructions: Number((s.transactionData.build().resources as unknown as { instructions: number }).instructions),
+    bytes: prepared.toEnvelope().toXDR().length,
+  };
+}

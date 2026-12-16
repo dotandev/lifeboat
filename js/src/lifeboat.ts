@@ -1,6 +1,6 @@
 /**
- * Lifeboat account client: deploy an account, sign its authorizations with Ed25519 and/or
- * ML-DSA-65, move money, manage the account, and read its state.
+ * Lifeboat account client: deploy an account, sign its authorizations with its everyday key
+ * (Ed25519 or a passkey) and/or ML-DSA-65, move money, manage the account, and read its state.
  */
 import {
   Address,
@@ -13,9 +13,10 @@ import {
 } from "@stellar/stellar-sdk";
 import { randomBytes } from "./bytes.js";
 
-import { type LifeboatKeys, signClassic, signQuantum } from "./keys.js";
+import { type ClassicSigner, type LifeboatKeys, NO_CLASSIC_SIGNATURE, signQuantum } from "./keys.js";
 import { NETWORK, invoke, read, type AuthSigner, type InvokeOptions, type TxResult } from "./network.js";
 import { addr, bytes, i128, option, struct, u32, vec } from "./scval.js";
+
 
 export enum Mode {
   Classic = 0,
@@ -32,6 +33,8 @@ export const LIFEBOAT_ERRORS: Record<number, string> = {
   5: "TooManyCanaries",
   6: "UnknownCanary",
   7: "UnsupportedContext",
+  8: "WrongClassicScheme",
+  9: "BadWebAuthn",
 };
 
 export const nativeXlm = () => Asset.native().contractId(NETWORK.passphrase);
@@ -50,7 +53,7 @@ export async function deployLifeboat(p: {
       wasmHash: p.wasmHash,
       salt: randomBytes(32),
       constructorArgs: [
-        bytes(p.keys.classic.rawPublicKey()),
+        p.keys.everyday.keyScVal(),
         bytes(p.keys.pq.publicKey),
         u32(p.mode),
         vec(p.canaries.map(addr)),
@@ -62,7 +65,8 @@ export async function deployLifeboat(p: {
 
 /** Which keys sign a Lifeboat authorization. */
 export interface SignWith {
-  classic?: boolean;
+  /** `true` signs with the owner's everyday key; a signer signs with that key instead (a forger). */
+  classic?: boolean | ClassicSigner;
   quantum?: boolean;
 }
 
@@ -82,7 +86,7 @@ function credentialAddress(entry: xdr.SorobanAuthorizationEntry): string | null 
 }
 
 /**
- * Auth signer for one Lifeboat account. Attaches a `Signatures { ed25519, ml_dsa }` struct, the
+ * Auth signer for one Lifeboat account. Attaches a `Signatures { classic, ml_dsa }` struct, the
  * shape `__check_auth` expects, signed by the chosen keys over the host's signature payload.
  */
 export function lifeboatSigner(accountId: string, keys: LifeboatKeys, use: SignWith): AuthSigner {
@@ -90,12 +94,15 @@ export function lifeboatSigner(accountId: string, keys: LifeboatKeys, use: SignW
     if (credentialAddress(entry) !== accountId) return null;
     return authorizeEntry(
       entry,
-      async (_preimage, payload) => ({
-        signatureScVal: struct({
-          ed25519: option(use.classic ? bytes(signClassic(keys, payload)) : undefined),
-          ml_dsa: option(use.quantum ? bytes(signQuantum(keys, payload)) : undefined),
-        }),
-      }),
+      async (_preimage, payload) => {
+        const classic = use.classic === true ? keys.everyday : use.classic || undefined;
+        return {
+          signatureScVal: struct({
+            classic: classic ? await classic.sign(payload) : NO_CLASSIC_SIGNATURE,
+            ml_dsa: option(use.quantum ? bytes(signQuantum(keys.pq, payload)) : undefined),
+          }),
+        };
+      },
       validUntil,
       NETWORK.passphrase,
     );

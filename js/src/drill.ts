@@ -1,14 +1,16 @@
 /**
  * The Q-Day drill as a reusable scenario. The CLI (`npm run demo`) and the web app both drive it.
  *
- * Cast: Alice owns a Lifeboat account. Bob gets paid. The attacker has stolen Alice's Ed25519
- * key, which is exactly what a quantum computer would hand them on Q-day. A DRILL canary, whose
- * key the drill knows, stands in for a real canary so Q-day can be triggered on demand.
+ * Cast: Alice owns a Lifeboat account. Her everyday key is an Ed25519 key or a passkey. Bob gets
+ * paid. The attacker can forge Alice's everyday key, which is exactly what a quantum computer
+ * would hand them on Q-day. A DRILL canary of the same curve, whose key the drill knows, stands in
+ * for a real canary so Q-day can be triggered on demand.
  */
 import { Keypair } from "@stellar/stellar-sdk";
+import { p256 } from "@noble/curves/nist.js";
 
 import { claimCanary, claimDigest, deployCanary } from "./canary.js";
-import { generateKeys, type LifeboatKeys } from "./keys.js";
+import { type ClassicSigner, generateKeys, quantumKey, type LifeboatKeys } from "./keys.js";
 import {
   Mode,
   deployLifeboat,
@@ -43,18 +45,41 @@ export interface DrillConfig {
   officialCanaries: string[];
   /** Optional progress messages for UIs. */
   onProgress?: (message: string) => void;
+  /** Alice's everyday key. Default: a fresh Ed25519 key. */
+  everyday?: ClassicSigner;
+  /**
+   * How the attacker forges Alice's everyday signature. Default: Alice's own signer (the drill
+   * "steals" the key, which is what Shor's algorithm would do). A browser passkey can't be copied,
+   * so the web app passes the same signer and asks the person to stand in for the attacker.
+   */
+  forger?: ClassicSigner;
 }
 
+/** Name of Alice's everyday key for step descriptions. */
+const keyName = (s: ClassicSigner) => (s.kind === "Passkey" ? "passkey" : "Ed25519 key");
+
 export class QDayDrill {
-  readonly alice: LifeboatKeys = generateKeys();
+  readonly alice: LifeboatKeys;
   readonly feePayer = Keypair.random();
   readonly attacker = Keypair.random();
   readonly bob = Keypair.random();
   private readonly drillKey = Keypair.random();
+  private readonly drillP256 = p256.utils.randomSecretKey();
   accountId = "";
   drillCanaryId = "";
 
-  constructor(private readonly config: DrillConfig) {}
+  constructor(private readonly config: DrillConfig) {
+    this.alice = generateKeys(config.everyday);
+  }
+
+  /** The drill canary uses the same curve as Alice's everyday key. */
+  get passkeyMode() {
+    return this.alice.everyday.kind === "Passkey";
+  }
+
+  private get everydayName() {
+    return keyName(this.alice.everyday);
+  }
 
   private say(m: string) {
     this.config.onProgress?.(m);
@@ -64,6 +89,7 @@ export class QDayDrill {
     const id = this.accountId;
     return {
       classic: lifeboatSigner(id, this.alice, { classic: true }),
+      forged: lifeboatSigner(id, this.alice, { classic: this.config.forger ?? true }),
       quantum: lifeboatSigner(id, this.alice, { quantum: true }),
       both: lifeboatSigner(id, this.alice, { classic: true, quantum: true }),
     };
@@ -78,8 +104,8 @@ export class QDayDrill {
     const drill = await deployCanary({
       source: this.feePayer,
       wasmHash: this.config.canaryWasm,
-      scheme: "Ed25519",
-      publicKey: this.drillKey.rawPublicKey(),
+      scheme: this.passkeyMode ? "Secp256r1" : "Ed25519",
+      publicKey: this.passkeyMode ? p256.getPublicKey(this.drillP256, false) : this.drillKey.rawPublicKey(),
       seed: "DRILL: private key known to the demo, not a real canary",
       suite: "none (drill key)",
       bountyTokens: [nativeXlm()],
@@ -99,25 +125,25 @@ export class QDayDrill {
 
     this.say("Funding Alice's Lifeboat with 100 XLM…");
     await deposit({ from: this.feePayer, account: account.id, token: nativeXlm(), amount: 100n * XLM });
-    return ok("Deploy Alice's Lifeboat in Classic mode and fund it with 100 XLM", account.tx);
+    return ok(`Deploy Alice's Lifeboat (${this.everydayName} + ML-DSA-65) in Classic mode and fund it with 100 XLM`, account.tx);
   }
 
-  /** Day-to-day: Alice pays with only her Ed25519 key. */
+  /** Day-to-day: Alice pays with only her everyday key. */
   payWithClassicKey(amount = 5n * XLM) {
-    return expectAccepted(`Alice pays Bob ${fmt(amount)} XLM with her Ed25519 key`, () =>
+    return expectAccepted(`Alice pays Bob ${fmt(amount)} XLM with her ${this.everydayName}`, () =>
       this.pay(this.signers.classic, this.feePayer, amount, this.bob.publicKey()),
     );
   }
 
-  /** The attacker, holding Alice's Ed25519 key, tries to install their own post-quantum key. */
+  /** The attacker, able to forge Alice's everyday key, tries to install their own post-quantum key. */
   attackerSwapsQuantumKey() {
-    return expectRejected("Attacker with Alice's Ed25519 key tries to swap in their own ML-DSA key", () =>
+    return expectRejected(`Attacker forging Alice's ${this.everydayName} tries to swap in their own ML-DSA key`, () =>
       manage({
         feePayer: this.attacker,
         account: this.accountId,
-        signer: this.signers.classic,
+        signer: this.signers.forged,
         fn: "rotate_pq_key",
-        args: [bytes(generateKeys().pq.publicKey)],
+        args: [bytes(quantumKey().publicKey)],
         submitOnSimulationFailure: { dryRunAuth: this.signers.both },
       }),
     );
@@ -125,23 +151,28 @@ export class QDayDrill {
 
   /** Q-day: the attacker forges the drill canary's signature and takes the bounty. */
   qDay() {
-    return expectAccepted("Q-Day: attacker forges the canary's Ed25519 signature and takes its 50 XLM bounty", () => {
+    const curve = this.passkeyMode ? "P-256" : "Ed25519";
+    return expectAccepted(`Q-Day: attacker forges the canary's ${curve} signature and takes its 50 XLM bounty`, () => {
       const recipient = this.attacker.publicKey();
-      const forged = this.drillKey.sign(claimDigest(this.drillCanaryId, recipient));
+      const digest = claimDigest(this.drillCanaryId, recipient);
+      const forged = this.passkeyMode
+        ? p256.sign(digest, this.drillP256, { prehash: false })
+        : this.drillKey.sign(digest);
       return claimCanary({
         source: this.attacker,
         canaryId: this.drillCanaryId,
         recipient,
-        scheme: "Ed25519",
+        scheme: this.passkeyMode ? "Secp256r1" : "Ed25519",
         signature: forged,
       });
     });
   }
 
-  /** The attacker tries to empty Alice's account with a (forged) Ed25519 signature. */
+  /** The attacker tries to empty Alice's account with a forged everyday signature. */
   attackerDrains(amount = 90n * XLM) {
-    return expectRejected(`Attacker tries to move ${fmt(amount)} XLM out with a forged Ed25519 signature`, () =>
-      this.pay(this.signers.classic, this.attacker, amount, this.attacker.publicKey(), this.signers.both),
+    const sig = this.passkeyMode ? "passkey" : "Ed25519";
+    return expectRejected(`Attacker tries to move ${fmt(amount)} XLM out with a forged ${sig} signature`, () =>
+      this.pay(this.signers.forged, this.attacker, amount, this.attacker.publicKey(), this.signers.both),
     );
   }
 

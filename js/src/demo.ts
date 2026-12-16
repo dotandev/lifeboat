@@ -1,7 +1,8 @@
 /**
  * Q-Day drill, live on Stellar testnet. One command, about two minutes:
  *
- *   npm run demo
+ *   npm run demo             # Alice's everyday key is an Ed25519 key
+ *   npm run demo:passkey     # Alice's everyday key is a passkey (WebAuthn / P-256)
  *
  * Every step prints a testnet transaction link. A summary is written to deployments/last-demo.json.
  * The scenario itself lives in drill.ts and is shared with the web app.
@@ -13,6 +14,7 @@ import { resolve } from "node:path";
 import { toHex } from "./bytes.js";
 import { ROOT, ensureWasm, loadDeployments } from "./deployments.js";
 import { QDayDrill, type StepResult } from "./drill.js";
+import { softwarePasskey } from "./passkey.js";
 import { Mode } from "./lifeboat.js";
 import { contractUrl, fund } from "./network.js";
 
@@ -36,8 +38,10 @@ function show(r: StepResult) {
   if (!r.expected) throw new Error(`SECURITY EXPECTATION FAILED: ${r.step}`);
 }
 
+const PASSKEY = process.argv.includes("--passkey");
+
 async function main() {
-  console.log(c.bold("\n🛟  Lifeboat: Q-Day drill on Stellar testnet\n"));
+  console.log(c.bold(`\n🛟  Lifeboat: Q-Day drill on Stellar testnet${PASSKEY ? " (passkey edition)" : ""}\n`));
   const d = loadDeployments();
   if (!d) throw new Error("deployments/testnet.json missing. Run `npm run deploy` first.");
 
@@ -49,24 +53,28 @@ async function main() {
     canaryWasm: await ensureWasm(uploader, "canary", d.wasm.canary),
     officialCanaries: d.canaries.map((x) => x.id),
     onProgress: (m) => console.log(c.dim(`  … ${m}`)),
+    // Same WebAuthn bytes a phone produces; the web app uses a real platform passkey.
+    everyday: PASSKEY ? softwarePasskey() : undefined,
   });
+  const key = PASSKEY ? "passkey" : "Ed25519 key";
+  const curve = PASSKEY ? "P-256 (passkey)" : "Ed25519";
 
   console.log(c.bold("0. Setup"));
-  console.log(`  Alice's Ed25519 key    ${drill.alice.classic.publicKey()}`);
+  console.log(`  Alice's everyday key   ${drill.alice.everyday.kind}: ${drill.alice.everyday.label}`);
   console.log(`  Alice's ML-DSA-65 key  ${toHex(drill.alice.pq.publicKey).slice(0, 32)}… (1952 bytes)`);
   show(await drill.setup());
   console.log(`  Alice's Lifeboat       ${contractUrl(drill.accountId)}`);
   console.log(`  drill canary           ${contractUrl(drill.drillCanaryId)}`);
   console.log(c.dim("                         (the demo knows this key; nobody knows the official canaries' keys)"));
 
-  console.log(c.bold("\n1. A normal day: Alice uses her everyday Ed25519 key"));
+  console.log(c.bold(`\n1. A normal day: Alice uses her everyday ${key}`));
   show(await drill.payWithClassicKey());
 
-  console.log(c.bold("\n2. A stolen Ed25519 key can't take over the account"));
+  console.log(c.bold(`\n2. A forged ${key} can't take over the account`));
   console.log(c.dim("  Changing keys, mode or canaries always needs the ML-DSA key."));
   show(await drill.attackerSwapsQuantumKey());
 
-  console.log(c.bold("\n3. Q-Day: someone can forge Ed25519 signatures"));
+  console.log(c.bold(`\n3. Q-Day: someone can forge ${curve} signatures`));
   show(await drill.qDay());
   console.log(c.yellow("  🐤 The canary has fallen. Every Lifeboat watching it is now post-quantum only."));
 
@@ -84,11 +92,12 @@ async function main() {
   console.log(`  balance          ${Number(s.balance) / 1e7} XLM (100 funded, 10 paid to Bob, attacker got nothing)`);
 
   writeFileSync(
-    resolve(ROOT, "deployments/last-demo.json"),
+    resolve(ROOT, PASSKEY ? "deployments/last-demo-passkey.json" : "deployments/last-demo.json"),
     JSON.stringify(
       {
         ranAt: new Date().toISOString(),
         network: "testnet",
+        everydayKey: PASSKEY ? "Passkey (WebAuthn, secp256r1)" : "Ed25519",
         lifeboat: drill.accountId,
         drillCanary: drill.drillCanaryId,
         officialCanaries: d.canaries.map((x) => x.id),
@@ -103,7 +112,7 @@ async function main() {
       2,
     ) + "\n",
   );
-  console.log(c.dim("\n  wrote deployments/last-demo.json\n"));
+  console.log(c.dim(`\n  wrote deployments/${PASSKEY ? "last-demo-passkey" : "last-demo"}.json\n`));
 }
 
 main().catch((e) => {
