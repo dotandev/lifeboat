@@ -11,7 +11,7 @@ npm run demo          # Q-Day drill on Stellar testnet; exits non-zero if any se
 ```
 
 Expected output, in order:
-- `✔ accepted`: Alice pays Bob with Ed25519
+- `✔ accepted`: Alice pays Bob with her everyday key (Ed25519; a passkey with `npm run demo:passkey`)
 - `✘ rejected on-chain`: thief swaps the PQ key (`QuantumSignatureRequired (#3)`)
 - `✔ accepted`: drill canary claimed (Q-day)
 - `✘ rejected on-chain`: attacker drains with Ed25519 (`QuantumSignatureRequired (#3)`)
@@ -25,10 +25,12 @@ Each step prints a `stellar.expert` link. Results are written to `deployments/la
 
 | Command | Where | What |
 |---|---|---|
+| `npm run demo:passkey` | `js/` | Same drill, everyday key is a passkey (WebAuthn / P-256) |
+| `npm run costs` | `js/` | Measures fee / instructions / size for every signing method on testnet |
 | `npm run web` | `js/` | Web app on http://localhost:5173 |
 | `npm run verify-canary` | `js/` | Re-derives canary keys from their seeds and compares with chain |
 | `npm run typecheck` | `js/` | TypeScript, SDK + web |
-| `cargo test` | repo root | 22 contract tests |
+| `cargo test` | repo root | 30 contract tests |
 | `stellar contract build` | repo root | Wasm build (needs stellar CLI ≥ 30) |
 | `npm run deploy` | `js/` | Deploy new official canaries (rewrites `deployments/testnet.json`) |
 
@@ -42,6 +44,8 @@ Each step prints a `stellar.expert` link. Results are written to `deployments/la
 
 - `contracts/lifeboat/src/lib.rs`: `__check_auth` holds all the security rules. Read this first.
 - `contracts/canary/src/lib.rs`: claim verification and bounty payout.
-- `js/src/lifeboat.ts`: `lifeboatSigner` builds the `Signatures { ed25519, ml_dsa }` auth payload.
+- `js/src/lifeboat.ts`: `lifeboatSigner` builds the `Signatures { classic, ml_dsa }` auth payload.
+- `js/src/passkey.ts`: WebAuthn assertions (browser passkeys and a software authenticator).
 - `js/src/network.ts`: simulate → sign auth → re-simulate → submit, and on-chain rejection capture.
 - `js/src/drill.ts`: the scenario used by both the CLI and the web app.
+- `js/web/scene.ts`: the animated sea that acts out each step.
