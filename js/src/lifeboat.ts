@@ -103,19 +103,20 @@ export function lifeboatSigner(accountId: string, keys: LifeboatKeys, use: SignW
     if (credentialAddress(entry) !== accountId) return null;
     return authorizeEntry(
       entry,
-      async (_preimage, payload) => {
-        const classic = use.classic === true ? keys.everyday : use.classic || undefined;
-        return {
-          signatureScVal: struct({
-            classic: classic ? await classic.sign(payload) : NO_CLASSIC_SIGNATURE,
-            ml_dsa: option(use.quantum ? bytes(signQuantum(keys.pq, payload)) : undefined),
-          }),
-        };
-      },
+      async (_preimage, payload) => ({ signatureScVal: await signatures(keys, use, payload) }),
       validUntil,
       NETWORK.passphrase,
     );
   };
+}
+
+/** The contract's `Signatures { classic, ml_dsa }` over a 32-byte signature payload. */
+export async function signatures(keys: LifeboatKeys, use: SignWith, payload: Uint8Array): Promise<xdr.ScVal> {
+  const classic = use.classic === true ? keys.everyday : use.classic || undefined;
+  return struct({
+    classic: classic ? await classic.sign(payload) : NO_CLASSIC_SIGNATURE,
+    ml_dsa: option(use.quantum ? bytes(signQuantum(keys.pq, payload)) : undefined),
+  });
 }
 
 type Extra = Pick<InvokeOptions, "submitOnSimulationFailure">;

@@ -1,0 +1,56 @@
+{
+  "factory": "CAPAS7PBAUMSGSLL5ZB2OQPAYTSKXIPLPDT2CFMES62LREOLKN2KARLW",
+  "account": "CAQNSUL3RBOQQKEHV5D5SN7SB7EMJNETZUARU4HN2CSHIC4427MFSLMC",
+  "sponsor": "GAYIPYXQ7NXL64QPQUD4RQ76LKOLNBUU6FPRI2G2TV7WTEK5QQUCMOHG",
+  "sponsorPaidXlm": 1.7893557,
+  "steps": [
+    {
+      "step": "Ada's address is known before her account exists: CAQNSUL3RBOQQKEHV5D5SN7SB7EMJNETZUARU4HN2CSHIC4427MFSLMC",
+      "outcome": "accepted",
+      "expected": true,
+      "reason": "the factory agrees with the address computed on her device"
+    },
+    {
+      "step": "A friend sends Ada 25 XLM before her account even exists",
+      "outcome": "accepted",
+      "expected": true,
+      "tx": "e131b9f6982c0c3068a5cec97cd39f5da0c7185877545c8cfc3334166086a44a",
+      "url": "https://stellar.expert/explorer/testnet/tx/e131b9f6982c0c3068a5cec97cd39f5da0c7185877545c8cfc3334166086a44a"
+    },
+    {
+      "step": "The sponsor creates Ada's Lifeboat and pays the fee",
+      "outcome": "accepted",
+      "expected": true,
+      "tx": "9df45434cd28a7fe61efb3dca09084b8b2b82f34d63338ec7ce8d09d437481ee",
+      "url": "https://stellar.expert/explorer/testnet/tx/9df45434cd28a7fe61efb3dca09084b8b2b82f34d63338ec7ce8d09d437481ee",
+      "reason": "created at the promised address, with her 25 XLM already in it"
+    },
+    {
+      "step": "Ada pays a shop 5 XLM from a standard stellar-sdk dapp, sponsor pays the fee",
+      "outcome": "accepted",
+      "expected": true,
+      "tx": "20209a63709e8e2885b163b0b27d6f74120ea4cf9e55f855a97b77a77b5df065",
+      "url": "https://stellar.expert/explorer/testnet/tx/20209a63709e8e2885b163b0b27d6f74120ea4cf9e55f855a97b77a77b5df065"
+    },
+    {
+      "step": "Ada pays 2 XLM through the SEP-43 wallet interface (signTransaction, submit)",
+      "outcome": "accepted",
+      "expected": true,
+      "tx": "ed9a774ca76d14f138f263140e6bacf89e7d031961e1a638bd07b4816c936d0c",
+      "url": "https://stellar.expert/explorer/testnet/tx/ed9a774ca76d14f138f263140e6bacf89e7d031961e1a638bd07b4816c936d0c"
+    },
+    {
+      "step": "An attacker asks the sponsor to send its own XLM to them",
+      "outcome": "rejected",
+      "expected": true,
+      "reason": "sponsor refused: asks the sponsor to authorize something"
+    },
+    {
+      "step": "A plain account tries to get its fees paid by the sponsor",
+      "outcome": "rejected",
+      "expected": true,
+      "reason": "sponsor refused: GDCCA3LP… is not a Lifeboat account"
+    }
+  ],
+  "ran": "2026-12-16T13:36:36.200Z"
+}

@@ -15,11 +15,14 @@ export const DEPLOYMENTS_FILE = resolve(ROOT, "deployments/testnet.json");
 export const WASM = {
   lifeboat: resolve(ROOT, "target/wasm32v1-none/release/lifeboat.wasm"),
   canary: resolve(ROOT, "target/wasm32v1-none/release/canary.wasm"),
+  factory: resolve(ROOT, "target/wasm32v1-none/release/lifeboat_factory.wasm"),
 };
 
 export interface Deployments {
   network: "testnet";
-  wasm: { lifeboat: string; canary: string };
+  wasm: { lifeboat: string; canary: string; factory?: string };
+  /** The account factory used for gasless sign-up. */
+  factory?: { id: string; deployTx: string };
   canaries: { scheme: "Ed25519" | "Secp256r1"; id: string; seed: string; deployTx: string }[];
   updated: string;
 }

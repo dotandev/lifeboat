@@ -13,7 +13,9 @@
     "demo:passkey": "tsx src/demo.ts --passkey",
     "costs": "tsx src/costs.ts",
     "watch": "tsx src/watch.ts",
-    "family": "tsx src/family-demo.ts"
+    "family": "tsx src/family-demo.ts",
+    "gasless": "tsx src/gasless-demo.ts",
+    "sponsor": "tsx src/sponsor-server.ts"
   },
   "license": "MIT",
   "dependencies": {

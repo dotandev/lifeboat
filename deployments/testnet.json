@@ -2,7 +2,8 @@
   "network": "testnet",
   "wasm": {
     "lifeboat": "fee0f715dbdecd9f93f1a6892980d14a52ccd0b5e38bf16a503a08142d3a4f8b",
-    "canary": "800ff4a130eba96e954d842713e5c9e20e9fae1a21307d0090740ad43a7a87dd"
+    "canary": "800ff4a130eba96e954d842713e5c9e20e9fae1a21307d0090740ad43a7a87dd",
+    "factory": "70fc064fc672b8984420c369c87c40a76dfa0aae3c75fb74087584584cdf238b"
   },
   "canaries": [
     {
@@ -18,5 +19,9 @@
       "deployTx": "9ab1b9acb29aebb46a0dbf836718ca6e962c3fcc669680e7196ee5b772b7339a"
     }
   ],
-  "updated": "2026-12-15T20:28:39.385Z"
+  "updated": "2026-12-16T13:28:20.256Z",
+  "factory": {
+    "id": "CAPAS7PBAUMSGSLL5ZB2OQPAYTSKXIPLPDT2CFMES62LREOLKN2KARLW",
+    "deployTx": "3288d4e2cd3cbf79314c2e7e20c2a9df5429bef85a329ec377f6956541caf12e"
+  }
 }
