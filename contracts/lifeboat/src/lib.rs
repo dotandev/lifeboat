@@ -24,13 +24,18 @@
 //! - Optional **classical spending caps**: per token, how much the classical key alone may move in
 //!   a day. Anything above needs the ML-DSA key. This bounds the damage a *silent* quantum attacker
 //!   (one who forges keys but never claims a canary) can do in `Classic` mode.
+//! - **Family recovery**: lost the post-quantum key (the paper Lifeboat card)? Guardians you chose
+//!   approve a new one. It takes effect after a waiting period, and the owner can cancel it.
+//! - **Inheritance**: if the owner is inactive for a period they chose, their heir can take over.
+//! - After Q-day, guardians and heirs must themselves be contract accounts (e.g. Lifeboats): a
+//!   plain G-account key could be forged.
 #![no_std]
 
 use soroban_sdk::{
     auth::{Context, CustomAccountInterface},
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
     crypto::Hash,
-    symbol_short, Address, Bytes, BytesN, Env, Symbol, TryFromVal, Val, Vec,
+    symbol_short, Address, Bytes, BytesN, Env, Executable, Symbol, TryFromVal, Val, Vec,
 };
 
 #[cfg(test)]
@@ -136,6 +141,49 @@ pub enum Error {
     SpendingLimitExceeded = 10,
     /// A spending cap must not be negative.
     InvalidLimit = 11,
+    /// The owner has been active too recently for the heir to take over.
+    OwnerStillActive = 12,
+    /// Guardian list or threshold doesn't make sense (1 ≤ threshold ≤ guardians ≤ 5).
+    InvalidGuardians = 13,
+    /// Not enough distinct guardians approved.
+    NotEnoughGuardians = 14,
+    /// There is no recovery in progress.
+    NoRecovery = 15,
+    /// The waiting period for this recovery hasn't passed yet.
+    RecoveryNotReady = 16,
+    /// No heir is set.
+    NoHeir = 17,
+    /// After Q-day, only contract accounts (not forgeable G-account keys) can be heirs or guardians.
+    ClassicalHelperAfterQDay = 18,
+}
+
+/// Most guardians an account can have.
+pub const MAX_GUARDIANS: u32 = 5;
+
+/// "If I'm inactive this long, my heir may take over."
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Heir {
+    pub heir: Address,
+    pub inactive_seconds: u64,
+}
+
+/// Family and friends who can approve a new post-quantum key together.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Guardians {
+    pub guardians: Vec<Address>,
+    pub threshold: u32,
+    /// How long a recovery waits before it can finish, so the owner can cancel it.
+    pub delay_seconds: u64,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Recovery {
+    pub new_pq_key: BytesN<1952>,
+    pub approvers: Vec<Address>,
+    pub ready_at: u64,
 }
 
 /// Seconds in one spending window.
@@ -160,6 +208,23 @@ pub trait CanaryInterface {
 pub struct QuantumLockdown {
     pub reason: Lockdown,
 }
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Inherited {
+    #[topic]
+    pub heir: Address,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RecoveryStarted {
+    pub ready_at: u64,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RecoveryCancelled {}
 
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -192,6 +257,10 @@ enum DataKey {
     Lockdown,
     Limit(Address),
     Spent(Address),
+    LastActive,
+    Heir,
+    Guardians,
+    Recovery,
 }
 
 const DAY_IN_LEDGERS: u32 = 17_280;
@@ -218,6 +287,7 @@ impl Lifeboat {
         s.set(&DataKey::PqKey, &pq_key);
         s.set(&DataKey::Mode, &mode);
         s.set(&DataKey::Canaries, &canaries);
+        s.set(&DataKey::LastActive, &env.ledger().timestamp());
         bump(&env);
         Ok(())
     }
@@ -297,6 +367,152 @@ impl Lifeboat {
     }
 
     // ------------------------------------------------------------------
+    // Inheritance
+    // ------------------------------------------------------------------
+
+    /// Name an heir who may take over after `inactive_seconds` without any signature from the
+    /// owner (`None` removes the heir).
+    pub fn set_heir(env: Env, heir: Option<Address>, inactive_seconds: u64) {
+        require_self(&env);
+        let s = env.storage().instance();
+        match heir {
+            Some(heir) => s.set(
+                &DataKey::Heir,
+                &Heir {
+                    heir,
+                    inactive_seconds,
+                },
+            ),
+            None => s.remove(&DataKey::Heir),
+        }
+    }
+
+    /// The heir takes over: both keys are replaced with the heir's. Needs the heir's signature and
+    /// the owner's inactivity.
+    pub fn claim_inheritance(
+        env: Env,
+        classic_key: ClassicKey,
+        pq_key: BytesN<1952>,
+    ) -> Result<(), Error> {
+        let h: Heir = env
+            .storage()
+            .instance()
+            .get(&DataKey::Heir)
+            .ok_or(Error::NoHeir)?;
+        check_helper(&env, &h.heir)?;
+        h.heir.require_auth();
+        if env.ledger().timestamp() < last_active(&env).saturating_add(h.inactive_seconds) {
+            return Err(Error::OwnerStillActive);
+        }
+        let s = env.storage().instance();
+        s.set(&DataKey::ClassicKey, &classic_key);
+        s.set(&DataKey::PqKey, &pq_key);
+        s.remove(&DataKey::Heir);
+        s.remove(&DataKey::Recovery);
+        s.set(&DataKey::LastActive, &env.ledger().timestamp());
+        Inherited { heir: h.heir }.publish(&env);
+        Ok(())
+    }
+
+    // ------------------------------------------------------------------
+    // Family recovery of the post-quantum key
+    // ------------------------------------------------------------------
+
+    pub fn set_guardians(
+        env: Env,
+        guardians: Vec<Address>,
+        threshold: u32,
+        delay_seconds: u64,
+    ) -> Result<(), Error> {
+        require_self(&env);
+        let n = guardians.len();
+        if n == 0 && threshold == 0 {
+            env.storage().instance().remove(&DataKey::Guardians);
+            return Ok(());
+        }
+        if threshold == 0 || threshold > n || n > MAX_GUARDIANS {
+            return Err(Error::InvalidGuardians);
+        }
+        for (i, g) in guardians.iter().enumerate() {
+            if guardians.first_index_of(&g) != Some(i as u32) {
+                return Err(Error::InvalidGuardians);
+            }
+        }
+        env.storage().instance().set(
+            &DataKey::Guardians,
+            &Guardians {
+                guardians,
+                threshold,
+                delay_seconds,
+            },
+        );
+        Ok(())
+    }
+
+    /// Guardians propose a new post-quantum key (the owner lost their Lifeboat card). Each
+    /// approver signs. The key takes effect after the waiting period, unless the owner cancels.
+    pub fn start_recovery(
+        env: Env,
+        approvers: Vec<Address>,
+        new_pq_key: BytesN<1952>,
+    ) -> Result<(), Error> {
+        let g: Guardians = env
+            .storage()
+            .instance()
+            .get(&DataKey::Guardians)
+            .ok_or(Error::InvalidGuardians)?;
+        let mut counted: Vec<Address> = Vec::new(&env);
+        for a in approvers.iter() {
+            if !g.guardians.contains(&a) || counted.contains(&a) {
+                return Err(Error::NotEnoughGuardians);
+            }
+            check_helper(&env, &a)?;
+            a.require_auth();
+            counted.push_back(a);
+        }
+        if counted.len() < g.threshold {
+            return Err(Error::NotEnoughGuardians);
+        }
+        let ready_at = env.ledger().timestamp().saturating_add(g.delay_seconds);
+        env.storage().instance().set(
+            &DataKey::Recovery,
+            &Recovery {
+                new_pq_key,
+                approvers: counted,
+                ready_at,
+            },
+        );
+        RecoveryStarted { ready_at }.publish(&env);
+        Ok(())
+    }
+
+    /// The owner says "that wasn't me": needs the current post-quantum key.
+    pub fn cancel_recovery(env: Env) -> Result<(), Error> {
+        require_self(&env);
+        let s = env.storage().instance();
+        if !s.has(&DataKey::Recovery) {
+            return Err(Error::NoRecovery);
+        }
+        s.remove(&DataKey::Recovery);
+        RecoveryCancelled {}.publish(&env);
+        Ok(())
+    }
+
+    /// Anyone can finish a recovery once its waiting period has passed.
+    pub fn finish_recovery(env: Env) -> Result<(), Error> {
+        let s = env.storage().instance();
+        let r: Recovery = s.get(&DataKey::Recovery).ok_or(Error::NoRecovery)?;
+        if env.ledger().timestamp() < r.ready_at {
+            return Err(Error::RecoveryNotReady);
+        }
+        s.set(&DataKey::PqKey, &r.new_pq_key);
+        s.remove(&DataKey::Recovery);
+        s.set(&DataKey::LastActive, &env.ledger().timestamp());
+        KeyRotated { quantum: true }.publish(&env);
+        Ok(())
+    }
+
+    // ------------------------------------------------------------------
     // Views
     // ------------------------------------------------------------------
 
@@ -338,6 +554,23 @@ impl Lifeboat {
             Some(s) if s.day == today => s.amount,
             _ => 0,
         }
+    }
+
+    pub fn heir(env: Env) -> Option<Heir> {
+        env.storage().instance().get(&DataKey::Heir)
+    }
+
+    pub fn guardians(env: Env) -> Option<Guardians> {
+        env.storage().instance().get(&DataKey::Guardians)
+    }
+
+    pub fn recovery(env: Env) -> Option<Recovery> {
+        env.storage().instance().get(&DataKey::Recovery)
+    }
+
+    /// When the owner last signed anything (inheritance clock).
+    pub fn last_active(env: Env) -> u64 {
+        last_active(&env)
     }
 
     pub fn classic_key(env: Env) -> ClassicKey {
@@ -416,6 +649,10 @@ impl CustomAccountInterface for Lifeboat {
                 }
             }
         }
+        // The owner is alive: reset the inheritance clock.
+        env.storage()
+            .instance()
+            .set(&DataKey::LastActive, &env.ledger().timestamp());
         Ok(())
     }
 }
@@ -547,6 +784,26 @@ fn spend_classic(env: &Env, token: &Address, amount: i128) -> Result<(), Error> 
             amount: total,
         },
     );
+    Ok(())
+}
+
+fn last_active(env: &Env) -> u64 {
+    env.storage()
+        .instance()
+        .get(&DataKey::LastActive)
+        .unwrap_or(0)
+}
+
+/// After Q-day a G-account's key can be forged, so only contract accounts may act as heir or
+/// guardian (a Lifeboat, a multisig contract, ...).
+fn check_helper(env: &Env, helper: &Address) -> Result<(), Error> {
+    let is_contract = matches!(
+        helper.executable(),
+        Some(Executable::Wasm(_)) | Some(Executable::StellarAsset)
+    );
+    if !is_contract && (lockdown(env).is_some() || first_tripped(env).is_some()) {
+        return Err(Error::ClassicalHelperAfterQDay);
+    }
     Ok(())
 }
 

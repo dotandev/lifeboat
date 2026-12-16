@@ -684,3 +684,216 @@ mod caps {
         );
     }
 }
+
+// ---------------------------------------------------------------- family recovery & inheritance
+
+mod family {
+    use super::*;
+    use crate::{Guardians, MAX_GUARDIANS};
+    use soroban_sdk::testutils::Ledger as _;
+
+    const DAY: u64 = 86_400;
+
+    fn later(s: &Setup, seconds: u64) {
+        s.env.ledger().with_mut(|l| l.timestamp += seconds);
+    }
+
+    fn with_family<'a>() -> (Setup<'a>, Address, Address, Address) {
+        let s = setup(Mode::Classic);
+        let (mum, bro, aunt) = (
+            Address::generate(&s.env),
+            Address::generate(&s.env),
+            Address::generate(&s.env),
+        );
+        s.env.mock_all_auths();
+        s.account.set_guardians(
+            &vec![&s.env, mum.clone(), bro.clone(), aunt.clone()],
+            &2,
+            &(3 * DAY),
+        );
+        (s, mum, bro, aunt)
+    }
+
+    #[test]
+    fn two_of_three_family_members_restore_a_lost_card() {
+        let (s, mum, bro, _) = with_family();
+        let fresh = keys(9);
+        let new_pk = BytesN::from_array(&s.env, &fresh.pq_pub);
+        s.account
+            .start_recovery(&vec![&s.env, mum.clone(), bro.clone()], &new_pk);
+        // Both guardians really had to sign.
+        let signers: std::vec::Vec<Address> =
+            s.env.auths().iter().map(|(a, _)| a.clone()).collect();
+        assert!(signers.contains(&mum) && signers.contains(&bro));
+
+        assert_eq!(
+            s.account.try_finish_recovery(),
+            Err(Ok(Error::RecoveryNotReady))
+        );
+        later(&s, 3 * DAY);
+        s.account.finish_recovery();
+        assert_eq!(s.account.pq_key(), new_pk);
+        s.env.set_auths(&[]);
+        assert_eq!(s.check(s.sign(None, Some(&fresh.pq)), &s.payment()), Ok(()));
+    }
+
+    #[test]
+    fn one_guardian_or_a_stranger_is_not_enough() {
+        let (s, mum, _, _) = with_family();
+        let pk = BytesN::from_array(&s.env, &keys(9).pq_pub);
+        let stranger = Address::generate(&s.env);
+        for approvers in [
+            vec![&s.env, mum.clone()],
+            vec![&s.env, mum.clone(), mum.clone()],
+            vec![&s.env, mum.clone(), stranger],
+        ] {
+            assert_eq!(
+                s.account.try_start_recovery(&approvers, &pk),
+                Err(Ok(Error::NotEnoughGuardians))
+            );
+        }
+    }
+
+    #[test]
+    fn owner_with_the_card_can_cancel_a_rogue_recovery() {
+        let (s, mum, bro, _) = with_family();
+        let pk = BytesN::from_array(&s.env, &keys(9).pq_pub);
+        s.account.start_recovery(&vec![&s.env, mum, bro], &pk);
+        s.account.cancel_recovery();
+        later(&s, 3 * DAY);
+        assert_eq!(s.account.try_finish_recovery(), Err(Ok(Error::NoRecovery)));
+        assert_eq!(
+            s.account.pq_key(),
+            BytesN::from_array(&s.env, &s.keys.pq_pub)
+        );
+    }
+
+    #[test]
+    fn guardian_rules_are_checked() {
+        let (s, mum, bro, _) = with_family();
+        for (list, t) in [
+            (vec![&s.env, mum.clone(), bro.clone()], 0u32),
+            (vec![&s.env, mum.clone(), bro.clone()], 3),
+            (vec![&s.env, mum.clone(), mum.clone()], 1),
+        ] {
+            assert_eq!(
+                s.account.try_set_guardians(&list, &t, &DAY),
+                Err(Ok(Error::InvalidGuardians))
+            );
+        }
+        let mut many = Vec::new(&s.env);
+        for _ in 0..=MAX_GUARDIANS {
+            many.push_back(Address::generate(&s.env));
+        }
+        assert_eq!(
+            s.account.try_set_guardians(&many, &1, &DAY),
+            Err(Ok(Error::InvalidGuardians))
+        );
+        let g: Guardians = s.account.guardians().unwrap();
+        assert_eq!(
+            (g.guardians.len(), g.threshold, g.delay_seconds),
+            (3, 2, 3 * DAY)
+        );
+        assert_eq!(g.guardians.get(0), Some(mum));
+        assert_eq!(g.guardians.get(1), Some(bro));
+    }
+
+    #[test]
+    fn a_stolen_classical_key_cannot_change_family_or_heir() {
+        let s = setup(Mode::Classic);
+        for f in ["set_guardians", "set_heir", "cancel_recovery"] {
+            assert_eq!(
+                s.check(s.sign(Some(&s.keys.classic), None), &s.self_call(f)),
+                Err(Error::QuantumSignatureRequired)
+            );
+        }
+    }
+
+    fn with_heir<'a>(after: u64) -> (Setup<'a>, Address) {
+        let s = setup(Mode::Classic);
+        let heir = Address::generate(&s.env);
+        s.env.mock_all_auths();
+        s.account.set_heir(&Some(heir.clone()), &after);
+        (s, heir)
+    }
+
+    #[test]
+    fn heir_inherits_after_a_year_of_silence() {
+        let (s, heir) = with_heir(365 * DAY);
+        let kid = keys(7);
+        let classic = ClassicKey::Ed25519(BytesN::from_array(
+            &s.env,
+            &kid.classic.verifying_key().to_bytes(),
+        ));
+        let pq = BytesN::from_array(&s.env, &kid.pq_pub);
+        assert_eq!(
+            s.account.try_claim_inheritance(&classic, &pq),
+            Err(Ok(Error::OwnerStillActive))
+        );
+        later(&s, 365 * DAY);
+        s.account.claim_inheritance(&classic, &pq);
+        assert!(s.env.auths().iter().any(|(a, _)| *a == heir));
+        assert_eq!(s.account.classic_key(), classic);
+        assert_eq!(s.account.pq_key(), pq);
+        assert_eq!(s.account.heir(), None);
+        s.env.set_auths(&[]);
+        assert_eq!(
+            s.check(s.sign(Some(&kid.classic), None), &s.payment()),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn any_signature_from_the_owner_resets_the_clock() {
+        let (s, _) = with_heir(100 * DAY);
+        later(&s, 99 * DAY);
+        s.env.set_auths(&[]);
+        assert_eq!(
+            s.check(s.sign(Some(&s.keys.classic), None), &s.payment()),
+            Ok(())
+        );
+        s.env.mock_all_auths();
+        later(&s, 2 * DAY);
+        let k = keys(7);
+        assert_eq!(
+            s.account.try_claim_inheritance(
+                &ClassicKey::Ed25519(BytesN::from_array(
+                    &s.env,
+                    &k.classic.verifying_key().to_bytes()
+                )),
+                &BytesN::from_array(&s.env, &k.pq_pub)
+            ),
+            Err(Ok(Error::OwnerStillActive))
+        );
+    }
+
+    #[test]
+    fn after_qday_a_plain_account_heir_or_guardian_is_refused() {
+        let (s, _) = with_heir(DAY);
+        s.account.set_guardians(
+            &vec![&s.env, Address::generate(&s.env), Address::generate(&s.env)],
+            &1,
+            &DAY,
+        );
+        s.trip_canary();
+        later(&s, 2 * DAY);
+        let k = keys(7);
+        let pq = BytesN::from_array(&s.env, &k.pq_pub);
+        assert_eq!(
+            s.account.try_claim_inheritance(
+                &ClassicKey::Ed25519(BytesN::from_array(
+                    &s.env,
+                    &k.classic.verifying_key().to_bytes()
+                )),
+                &pq
+            ),
+            Err(Ok(Error::ClassicalHelperAfterQDay))
+        );
+        let g = s.account.guardians().unwrap().guardians;
+        assert_eq!(
+            s.account
+                .try_start_recovery(&vec![&s.env, g.get(0).unwrap()], &pq),
+            Err(Ok(Error::ClassicalHelperAfterQDay))
+        );
+    }
+}
