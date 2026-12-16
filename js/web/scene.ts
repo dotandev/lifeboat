@@ -79,7 +79,7 @@ export const SCENE_SVG = svg`
     <path d="M 944 182 H 960 M 943 212 H 961" class="stroke accent"/>
     <rect x="938" y="136" width="28" height="14" rx="3" class="stroke accent fillbg"/>
     <path d="M 952 136 V 126" class="stroke accent"/>
-    <text x="905" y="118" class="tag" text-anchor="middle">post-quantum harbour</text>
+    <text x="905" y="118" class="tag" text-anchor="middle">quantum-safe harbour</text>
   </g>
 
   <!-- Bob's jetty -->
@@ -112,8 +112,8 @@ export const SCENE_SVG = svg`
       ${[-80, -40, 0, 40, 80].map((dx) => `<circle cx="${P.ship.x + dx}" cy="${P.ship.y + 25}" r="4" class="stroke thin"/>`).join("")}
       <path d="M ${P.ship.x} ${P.ship.y} V ${P.ship.y - 170} M ${P.ship.x - 70} ${P.ship.y - 150} H ${P.ship.x + 70}" class="stroke"/>
       <path class="sail stroke fillbg" d="M ${P.ship.x - 64} ${P.ship.y - 146} Q ${P.ship.x} ${P.ship.y - 120} ${P.ship.x + 64} ${P.ship.y - 146} L ${P.ship.x + 70} ${P.ship.y - 30} Q ${P.ship.x} ${P.ship.y - 10} ${P.ship.x - 70} ${P.ship.y - 30} Z"/>
-      <text class="sailtext" x="${P.ship.x}" y="${P.ship.y - 82}" text-anchor="middle">Ed25519</text>
-      <text class="sailsub" x="${P.ship.x}" y="${P.ship.y - 62}" text-anchor="middle">classical key</text>
+      <text class="sailtext" x="${P.ship.x}" y="${P.ship.y - 82}" text-anchor="middle">Everyday key</text>
+      <text class="sailsub" x="${P.ship.x}" y="${P.ship.y - 62}" text-anchor="middle">today's lock</text>
       <path d="M ${P.ship.x - 56} ${P.ship.y - 146} V ${P.ship.y - 130}" class="stroke accent"/>
       <g class="cage">
         <path d="M ${P.ship.x - 72} ${P.ship.y - 100} Q ${P.ship.x - 56} ${P.ship.y - 140} ${P.ship.x - 40} ${P.ship.y - 100} Z" class="stroke accent"/>
@@ -138,7 +138,7 @@ export const SCENE_SVG = svg`
       <path d="M ${P.lifeboatDocked.x - 38} ${P.lifeboatDocked.y - 8} L ${P.lifeboatDocked.x + 40} ${P.lifeboatDocked.y - 8} L ${P.lifeboatDocked.x + 26} ${P.lifeboatDocked.y + 14} L ${P.lifeboatDocked.x - 26} ${P.lifeboatDocked.y + 14} Z" class="hull"/>
       <path d="M ${P.lifeboatDocked.x} ${P.lifeboatDocked.y - 8} V ${P.lifeboatDocked.y - 70}" class="stroke"/>
       <path class="lbsail" d="M ${P.lifeboatDocked.x + 2} ${P.lifeboatDocked.y - 68} L ${P.lifeboatDocked.x + 40} ${P.lifeboatDocked.y - 14} L ${P.lifeboatDocked.x + 2} ${P.lifeboatDocked.y - 14} Z"/>
-      <text x="${P.lifeboatDocked.x + 15}" y="${P.lifeboatDocked.y - 24}" class="lbtext" text-anchor="middle">ML-DSA</text>
+      <text x="${P.lifeboatDocked.x + 15}" y="${P.lifeboatDocked.y - 24}" class="lbtext" text-anchor="middle">Backup</text>
       <circle class="shield" cx="${P.lifeboatDocked.x}" cy="${P.lifeboatDocked.y - 20}" r="62" fill="url(#shieldfill)" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 4"/>
       <g class="lock" transform="translate(${P.lifeboatDocked.x - 12} ${P.lifeboatDocked.y - 124})">
         <rect x="0" y="12" width="24" height="18" rx="3" fill="var(--accent)"/>
@@ -182,8 +182,8 @@ export class Scene {
     this.sailed = false;
     this.bobTotal = 0;
     this.q<SVGTextElement>(".bobsum").textContent = "0 XLM";
-    this.q<SVGTextElement>(".sailtext").textContent = everyday === "Passkey" ? "Passkey" : "Ed25519";
-    this.q<SVGTextElement>(".sailsub").textContent = everyday === "Passkey" ? "Face ID · P-256" : "classical key";
+    this.q<SVGTextElement>(".sailtext").textContent = everyday === "Passkey" ? "Face ID" : "Everyday key";
+    this.q<SVGTextElement>(".sailsub").textContent = everyday === "Passkey" ? "your device" : "today's lock";
     this.q<SVGGElement>(".lifeboat").style.transform = "";
     this.q<SVGGElement>(".pirate").style.transform = "translate(-260px, 0px)";
     this.fx.innerHTML = "";

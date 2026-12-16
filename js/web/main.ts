@@ -13,6 +13,7 @@ import { type ClassicSigner, quantumKeyFromPhrase, recoveryPhrase } from "../src
 import { Mode, nativeXlm } from "../src/lifeboat.js";
 import { contractUrl, fund, txUrl } from "../src/network.js";
 import { browserPasskey, createBrowserPasskey, type StoredPasskey } from "../src/passkey.js";
+import { plainReason } from "./plain.js";
 import { Scene } from "./scene.js";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -22,12 +23,19 @@ const xlm = (stroops: bigint) => `${(Number(stroops) / 1e7).toLocaleString()} XL
 
 const viewer = Keypair.random();
 const viewerReady = fund(viewer.publicKey());
-const scene = new Scene($("#scene"));
+/** Run `fn` on an element's event, if this page has the element. */
+function on(sel: string, ev: string, fn: (e: Event) => unknown) {
+  document.querySelector(sel)?.addEventListener(ev, fn as EventListener);
+}
+
+// Pages without a scene get a detached one, so the shared code below needs no checks.
+const sceneHost = $("#scene") ?? document.createElement("div");
+const scene = new Scene(sceneHost);
 scene.reset("Ed25519");
 const caption = document.createElement("div");
 caption.className = "scene-caption";
-caption.textContent = "Alice's account sails on. The canary sings: nobody can forge Ed25519 or P-256 yet.";
-$("#scene").after(caption);
+caption.textContent = "Alice's account sails on. The canary sings: no quantum computer can break today's locks yet.";
+if (sceneHost.isConnected) sceneHost.after(caption);
 const say = (t: string) => {
   caption.style.opacity = "0";
   setTimeout(() => {
@@ -123,7 +131,7 @@ async function growBounty(b: HTMLButtonElement) {
 // ------------------------------------------------------------------ everyday key picker
 
 const passkeySupported = typeof window.PublicKeyCredential !== "undefined" && window.isSecureContext;
-if (!passkeySupported) {
+if (!passkeySupported && $("#pk-label")) {
   const l = $("#pk-label");
   l.classList.add("off");
   l.title = "This browser can't make passkeys here";
@@ -152,26 +160,32 @@ const timeline = $("#timeline");
 let drill: QDayDrill | null = null;
 let words: string[] = [];
 
+/** True while "Play the whole story" runs: keep the scene in view instead of the log. */
+let autoplay = false;
+
 function note(text: string, cls = "progress") {
   const li = document.createElement("li");
   li.className = cls;
   li.textContent = text;
   timeline.append(li);
-  li.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  if (!autoplay) li.scrollIntoView({ behavior: "smooth", block: "nearest" });
   return li;
 }
 
-function result(r: StepResult) {
+function result(r: StepResult, label = "") {
   const li = document.createElement("li");
   li.className = r.outcome;
-  const verdict = r.outcome === "accepted" ? "Accepted" : r.tx ? "Rejected on-chain" : "Rejected";
+  const verdict = r.outcome === "accepted" ? "Worked" : "Stopped";
+  const plain = plainReason(r.reason);
   li.innerHTML = `
-    <span class="verdict">${verdict}</span>${esc(r.step)}
-    ${r.reason ? `<div class="reason">contract said: <b>${esc(r.reason)}</b></div>` : ""}
-    ${r.url ? `<div class="reason"><a class="mono" href="${r.url}" target="_blank" rel="noreferrer">${short(r.tx!)} on stellar.expert</a></div>` : ""}
+    <span class="verdict">${verdict}</span>${esc(label || r.step)}
+    ${label ? `<div class="reason"><small class="tech">${esc(r.step)}</small></div>` : ""}
+    ${plain ? `<div class="reason"><b>${esc(plain)}</b></div>` : ""}
+    ${r.reason ? `<div class="reason"><small class="tech">${r.tx ? "rejected on-chain by the contract" : "refused by the contract"}: ${esc(r.reason)}</small></div>` : ""}
+    ${r.url ? `<div class="reason"><a class="mono" href="${r.url}" target="_blank" rel="noreferrer">receipt on stellar.expert (${short(r.tx!)})</a></div>` : ""}
     ${r.expected ? "" : `<div class="reason" style="color:var(--bad)">Unexpected outcome</div>`}`;
   timeline.append(li);
-  li.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  if (!autoplay) li.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 async function refreshAccount() {
@@ -181,12 +195,12 @@ async function refreshAccount() {
   $("#acct-id").innerHTML = `<a href="${contractUrl(s.id)}" target="_blank" rel="noreferrer">${short(s.id)}</a>`;
   $("#acct-key").textContent = drill.alice.everyday.kind === "Passkey" ? "passkey (this device)" : "Ed25519";
   const mode = $("#acct-mode");
-  mode.textContent = pq ? "post-quantum only" : Mode[s.effectiveMode];
+  mode.textContent = pq ? "ON for good" : s.effectiveMode === Mode.Hybrid ? "both keys" : "off (normal)";
   mode.className = `pill ${pq ? "pq" : "classic"}`;
   $("#acct-balance").textContent = xlm(s.balance);
-  $("#acct-lock").textContent = s.lockdown ? (s.lockdown.startsWith("Canary") ? "canary fell" : "owner") : "none";
+  $("#acct-lock").textContent = s.lockdown ? (s.lockdown.startsWith("Canary") ? "went off" : "owner switched it on") : "quiet";
   if (pq) {
-    $("#acct-cap").textContent = "off: post-quantum only";
+    $("#acct-cap").textContent = "everyday key retired";
     ($("#cap-meter") as HTMLElement).style.width = "100%";
   } else if (s.classicLimit !== null) {
     $("#acct-cap").textContent = `${xlm(s.classicSpent)} of ${xlm(s.classicLimit)}`;
@@ -208,19 +222,19 @@ async function setup() {
     lifeboatWasm: fromHex(deployments.wasm.lifeboat),
     canaryWasm: fromHex(deployments.wasm.canary),
     officialCanaries: deployments.canaries.map((c) => c.id),
-    onProgress: (m) => note(m),
+    onProgress: () => {},
     everyday,
     // A real passkey can't be copied: the person's authenticator stands in for the forger.
     forger: everyday,
   });
   words = await recoveryPhrase(drill.alice.pq);
   note(
-    `Alice's keys made in this tab: ${kind === "Passkey" ? "passkey (P-256, on your device)" : `Ed25519 ${short(drill.alice.everyday.label)}`} + ML-DSA-65 (1,952-byte public key, backed up as 24 words).`,
+    `Alice's keys, made in this tab: an everyday key (${kind === "Passkey" ? "your device's Face ID / fingerprint" : "a demo key"}) and a quantum-safe backup key, written down as 24 words on her paper card.`,
   );
   say("Lowering Alice's Lifeboat…");
   const r = await drill.setup();
   scene.launch();
-  say("The Lifeboat rides alongside, ready. Everyday payments still use the cheap classical key.");
+  say("Alice's account is open. Day to day she pays with her everyday key.");
   $("#show-card").removeAttribute("disabled");
   return r;
 }
@@ -228,79 +242,91 @@ async function setup() {
 const actions: Record<StepName, () => Promise<StepResult>> = {
   setup,
   async payWithClassicKey() {
-    say(`Alice pays Bob with her ${drill!.passkeyMode ? "passkey" : "Ed25519 key"}.`);
+    say("Alice pays Bob, as usual.");
     const r = await drill!.payWithClassicKey();
     if (r.outcome === "accepted") await scene.pay(5, false);
     return r;
   },
   async silentThiefHitsCap() {
-    say("A silent thief forges Alice's key but never touches a canary, so no alarm goes off…");
-    if (drill!.passkeyMode) note("Your passkey now plays the thief's forged signature. Confirm it.", "prompt");
+    say("A sneaky thief has copied Alice's key and tries to quietly take 50 XLM…");
+    if (drill!.passkeyMode) note("Your Face ID now plays the thief (a real one can't be copied). Confirm it.", "prompt");
     const r = await drill!.silentThiefHitsCap();
     await scene.attack(r.reason ?? "rejected", r.outcome === "accepted");
-    say("Capped. The classical key alone can move only 20 XLM a day. More needs ML-DSA.");
+    say("Stopped. Like a bank card, the everyday key can only spend 20 XLM a day.");
     return r;
   },
   async attackerSwapsQuantumKey() {
-    say("A thief with Alice's classical key tries to replace her post-quantum key…");
-    if (drill!.passkeyMode) note("Your passkey now plays the thief's forged signature. Confirm it.", "prompt");
+    say("The thief tries to swap Alice's backup key for his own…");
+    if (drill!.passkeyMode) note("Your Face ID now plays the thief (a real one can't be copied). Confirm it.", "prompt");
     const r = await drill!.attackerSwapsQuantumKey();
     await scene.attack(r.reason ?? "rejected", r.outcome === "accepted");
-    say("Bounced. Changing keys always needs the ML-DSA key.");
+    say("Stopped. Changing keys always needs the paper backup card.");
     return r;
   },
   async qDay() {
-    say("Q-Day. Someone builds a machine that forges classical signatures…");
+    say("Quantum computers arrive. Someone claims the public reward…");
     const r = await drill!.qDay();
     if (r.outcome === "accepted") {
-      note("The canary has fallen. Every Lifeboat watching it now refuses classical signatures.", "warn");
+      note("The alarm went off. Every Lifeboat now refuses the old kind of key.", "warn");
       await scene.qDay();
-      say("The canary fell. The Lifeboat cut loose and reached the post-quantum harbour.");
+      say("Alarm! The Lifeboat cut loose and reached the quantum-safe harbour.");
     }
     return r;
   },
   async attackerDrains() {
-    say("The pirate goes for Alice's money with a forged classical signature…");
-    if (drill!.passkeyMode) note("Your passkey now plays the attacker's forged signature. Confirm it.", "prompt");
+    say("The thief goes for all of Alice's money…");
+    if (drill!.passkeyMode) note("Your Face ID now plays the thief (a real one can't be copied). Confirm it.", "prompt");
     const r = await drill!.attackerDrains();
     await scene.attack(r.reason ?? "rejected", r.outcome === "accepted");
-    say("Nothing moves. After Q-Day only ML-DSA signatures count.");
+    say("Nothing moves. Only the quantum-safe card works now.");
     return r;
   },
   async payWithQuantumKey() {
-    say("Alice takes her Lifeboat card out of the drawer…");
+    say("Alice takes her paper backup card out of the drawer…");
     const restored = await quantumKeyFromPhrase(words);
     const same = toHex(restored.publicKey) === toHex(drill!.alice.pq.publicKey);
-    note(same ? "Rebuilt Alice's ML-DSA-65 key from the 24 words on her Lifeboat card: it matches." : "Restored key does not match", same ? "progress" : "rejected");
+    note(same ? "Typed in the 24 words from her card: the quantum-safe key is back, and it matches." : "Restored key does not match", same ? "progress" : "rejected");
     drill!.alice.pq = restored; // sign with the key rebuilt from paper
     const r = await drill!.payWithQuantumKey();
     if (r.outcome === "accepted") await scene.pay(5, true);
-    say("Alice is safe, and still paying Bob, with post-quantum signatures.");
+    say("Alice is safe, and still paying Bob.");
     return r;
   },
   async tryDowngrade() {
     const r = await drill!.tryDowngrade();
     scene.lock();
-    say("Locked for good. Nobody can switch the account back to classical keys.");
+    say("Safe mode stays on for good. Nobody can switch it off, not even Alice.");
     return r;
   },
 };
+
+const errorText = (e: unknown) =>
+  e instanceof Error ? e.message : typeof e === "object" ? JSON.stringify(e).slice(0, 200) : String(e);
 
 async function runStep(name: StepName, button: HTMLButtonElement) {
   button.classList.add("busy");
   button.disabled = true;
   try {
-    const pending = name === "setup" ? null : note("Signing and submitting…");
-    const r = await actions[name]();
-    pending?.remove();
-    result(r);
+    const pending = note(name === "setup" ? "Opening Alice's account on the test network (about 20 seconds)…" : "Sending to Stellar…");
+    let r: StepResult;
+    try {
+      r = await actions[name]();
+    } catch (e) {
+      // The test network sometimes drops a request. Try once more before giving up.
+      if (name === "setup") throw e;
+      pending.textContent = "The test network is busy, trying again…";
+      await new Promise((ok) => setTimeout(ok, 3000));
+      r = await actions[name]();
+    }
+    pending.remove();
+    result(r, button.querySelector("span")?.textContent ?? "");
     await refreshAccount();
     button.classList.add("done");
     const next = order[order.indexOf(name) + 1];
     if (next) ($(`[data-step="${next}"]`) as HTMLButtonElement).disabled = false;
     if (name === "setup") button.disabled = false; // allow a fresh run
   } catch (e) {
-    note(`Error: ${e instanceof Error ? e.message : String(e)}`, "rejected");
+    note(`Something went wrong: ${errorText(e)}`, "rejected");
     button.disabled = false;
   } finally {
     button.classList.remove("busy");
@@ -319,48 +345,80 @@ document.querySelectorAll<HTMLButtonElement>("[data-step]").forEach((b) => {
   });
 });
 
+// ------------------------------------------------------------------ play the whole drill
+
+on("#play-all", "click", async (e) => {
+  const b = e.currentTarget as HTMLButtonElement;
+  b.disabled = true;
+  autoplay = true;
+  const hint = $("#play-all-hint");
+  try {
+    for (const name of order) {
+      const step = $(`[data-step="${name}"]`) as HTMLButtonElement;
+      hint.textContent = `Playing: ${step.querySelector("span")!.textContent}`;
+      if (name === "setup") {
+        document.querySelectorAll<HTMLButtonElement>("[data-step]").forEach((o) => {
+          o.classList.remove("done");
+          if (o !== step) o.disabled = true;
+        });
+      }
+      ($("#scene") as HTMLElement).scrollIntoView({ behavior: "smooth", block: "center" });
+      await runStep(name, step);
+      if (!step.classList.contains("done")) throw new Error("step failed");
+      await wait(name === "qDay" ? 2500 : 1200);
+    }
+    hint.textContent = "Done. Every attack was stopped, and Alice can still pay. Open her paper backup card below.";
+    $("#drill").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch {
+    hint.textContent = "Something went wrong (the test network may be busy). Press play to try again.";
+  } finally {
+    autoplay = false;
+    b.disabled = false;
+  }
+});
+
 // ------------------------------------------------------------------ the story (animation only)
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-$("#play-story").addEventListener("click", async (e) => {
+on("#play-story", "click", async (e) => {
   const b = e.currentTarget as HTMLButtonElement;
   b.disabled = true;
   scene.reset("Ed25519");
-  say("Alice has an ordinary Stellar account, guarded by an Ed25519 key.");
+  say("Alice has an ordinary Stellar account, opened with an ordinary key.");
   await wait(2200);
   scene.launch();
-  say("She adds a Lifeboat: a post-quantum ML-DSA-65 key that waits alongside.");
+  say("She adds a Lifeboat: a quantum-safe backup key that waits on a paper card.");
   await wait(2200);
-  say("Day to day, she pays with her cheap Ed25519 key.");
+  say("Day to day, she pays as usual.");
   await scene.pay(5, false);
   await wait(600);
-  say("A thief steals her Ed25519 key and tries to take over the Lifeboat…");
+  say("A thief copies her everyday key and tries to take over the Lifeboat…");
   await scene.attack("QuantumSignatureRequired");
   await wait(400);
-  say("Q-Day: someone can forge Ed25519. They claim a canary's bounty to prove it.");
+  say("Quantum computers arrive. Someone claims the public reward, and the alarm goes off.");
   await scene.qDay();
-  say("The canary fell, so the Lifeboat cut loose to the post-quantum harbour.");
+  say("The Lifeboat cuts loose and sails to the quantum-safe harbour.");
   await wait(1800);
-  say("The pirate fires again with forged Ed25519 signatures…");
+  say("The pirate tries again with the stolen key…");
   await scene.attack("QuantumSignatureRequired");
-  say("Only ML-DSA signatures count now. Alice keeps paying, post-quantum.");
+  say("Only the quantum-safe card works now. Alice keeps paying.");
   await scene.pay(5, true);
   await wait(800);
   scene.lock();
-  say("Locked for good. Cheap today, safe on Q-Day. That's Lifeboat.");
+  say("Safe mode, for good. Easy today, safe tomorrow. That's Lifeboat.");
   b.disabled = false;
 });
 
 // ------------------------------------------------------------------ the Lifeboat card
 
-$("#show-card").addEventListener("click", async () => {
+on("#show-card", "click", async () => {
   if (!drill) return;
   const restored = await quantumKeyFromPhrase(words);
   const ok = toHex(restored.publicKey) === toHex(drill.alice.pq.publicKey);
   const fp = toHex(drill.alice.pq.publicKey).slice(0, 16);
   $("#paper").innerHTML = `
     <h3>Lifeboat card</h3>
-    <div class="meta">account ${esc(drill.accountId)}<br/>ML-DSA-65 key fingerprint ${fp} · Stellar testnet</div>
+    <div class="meta">account ${esc(drill.accountId)}<br/>quantum-safe key (ML-DSA-65) fingerprint ${fp} · Stellar testnet</div>
     <ol class="words">${words.map((w) => `<li>${w}</li>`).join("")}</ol>
     <p class="${ok ? "ok" : ""}">${ok ? "Checked just now: these 24 words rebuild this account's post-quantum key." : "Check failed"}</p>
     <div class="steps-qday">
@@ -421,14 +479,14 @@ async function scan(id: string) {
   }
 }
 
-$("#scan-btn").addEventListener("click", () => {
+on("#scan-btn", "click", () => {
   const v = ($("#scan-input") as HTMLInputElement).value.trim();
   if (v) void scan(v);
 });
-($("#scan-input") as HTMLInputElement).addEventListener("keydown", (e) => {
-  if (e.key === "Enter") $("#scan-btn").click();
+on("#scan-input", "keydown", (e) => {
+  if ((e as KeyboardEvent).key === "Enter") $("#scan-btn").click();
 });
-$("#scan-random").addEventListener("click", async () => {
+on("#scan-random", "click", async () => {
   try {
     const res = await fetch(`${HORIZON}/payments?order=desc&limit=20`);
     const body = (await res.json()) as { _embedded: { records: { from?: string; source_account: string }[] } };
@@ -467,9 +525,11 @@ async function networkStats() {
   }
 }
 
-loadCanaries().catch((e) => {
-  $("#canaries").innerHTML = `<div class="card muted">Could not load canaries: ${esc(String(e))}</div>`;
-});
-void networkStats();
-import "./family.js";
-import "./gasless.js";
+if ($("#canaries")) {
+  loadCanaries().catch((e) => {
+    $("#canaries").innerHTML = `<div class="card muted">Could not load canaries: ${esc(String(e))}</div>`;
+  });
+}
+if ($("#netstat")) void networkStats();
+if ($("#life")) void import("./family.js");
+if ($("#free")) void import("./gasless.js");

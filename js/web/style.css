@@ -77,7 +77,7 @@ h1 { font: 500 clamp(40px, 6.6vw, 78px)/1.02 var(--display); letter-spacing: -.0
 .scene .bird { fill: #ffd21f; stroke: var(--ink); stroke-width: 1; }
 .scene .tag { fill: var(--muted); font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
 .scene .bobsum { fill: var(--ok); font: 600 15px var(--display); transform-origin: center; }
-.scene .sailtext { fill: var(--ink); font: 600 21px var(--display); letter-spacing: -.02em; }
+.scene .sailtext { fill: var(--ink); font: 600 17px var(--display); letter-spacing: -.02em; }
 .scene .sailsub { fill: var(--muted); font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .06em; }
 .scene .lbtext { fill: var(--accent); font: 600 8px var(--mono); }
 .scene .floater { font: 600 15px var(--mono); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
@@ -381,3 +381,43 @@ dialog.cardmodal::backdrop { background: #10121c99; backdrop-filter: blur(4px); 
 .ticks li { padding-left: 26px; position: relative; color: #4a4e60; }
 .ticks li::before { content: ""; position: absolute; left: 4px; top: 6px; width: 10px; height: 6px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); }
 @media (prefers-reduced-motion: reduce) { .wire.live path, .meters b.bump { animation: none; } }
+
+/* ---------------------------------------------------------------- plain-language UX */
+.techline { margin: 14px auto 0; max-width: 640px; font: 12px/1.5 var(--mono); color: var(--muted); text-align: center; }
+.techline a { color: var(--accent); }
+.hint { margin: 0; font-size: 14px; color: var(--muted); }
+.hint.now { color: var(--ink); font-weight: 500; }
+.cta em.num { font: 600 12px var(--mono); font-style: normal; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: currentColor; margin-right: 2px; }
+.cta em.num { color: inherit; }
+.cta.solid em.num { background: #fff; color: var(--accent); }
+.cta:not(.solid) em.num { background: var(--accent); color: #fff; }
+.playall { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 0 0 18px; }
+.explain { background: var(--soft); border-radius: 24px; padding: 22px; }
+.explain h3 { font: 600 22px/1.1 var(--display); margin: 0 0 10px; }
+.explain ol { margin: 0; padding-left: 20px; display: grid; gap: 10px; color: #4a4e60; }
+details.dev { grid-column: 1 / -1; background: transparent; }
+details.dev summary { cursor: pointer; font: 600 14px var(--body); color: var(--muted); padding: 8px 0; list-style: none; }
+details.dev summary::before { content: "+ "; color: var(--accent); }
+details.dev[open] summary::before { content: "− "; }
+details.dev[open] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+details.dev[open] summary, details.dev[open] > button { grid-column: 1 / -1; justify-self: start; }
+@media (max-width: 1000px) { details.dev[open] { grid-template-columns: minmax(0, 1fr); } }
+.band.under { padding-bottom: 0; border-top: 1.5px dashed var(--line); }
+.mini li small.tech, .timeline small.tech { display: block; font: 11px var(--mono); color: var(--muted); margin-top: 2px; }
+
+/* ---------------------------------------------------------------- multipage */
+.nav .links a.on { color: var(--accent); }
+.sub-page { padding-top: 96px; }
+.doors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1000px) { .doors { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .doors { grid-template-columns: minmax(0, 1fr); } }
+.door { display: grid; gap: 10px; align-content: start; padding: 24px; border: 1.5px solid var(--line); border-radius: 24px; background: #fff; color: inherit; text-decoration: none; transition: transform .25s, border-color .25s, box-shadow .25s; }
+.door:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 14px 40px #e5197e1f; }
+.door em { font: 600 12px var(--mono); font-style: normal; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: #fff; }
+.door.muted em { background: var(--muted); }
+.door h3 { font: 600 24px/1.1 var(--display); letter-spacing: -.02em; margin: 0; }
+.door p { margin: 0; color: #4a4e60; }
+.door span { font: 600 14px var(--body); color: var(--accent); margin-top: 6px; }
+.nextup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border-top: 1.5px dashed var(--line); }
+.nextup p { margin: 0; font: 500 20px/1.3 var(--display); max-width: 620px; }
+.scene-wrap { margin: 8px 0 10px; }

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Lifeboat · quantum-ready Stellar accounts</title>
+    <title>Lifeboat · a safer Stellar wallet</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛟</text></svg>" />
     <link rel="stylesheet" href="./style.css" />
       <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -11,259 +11,80 @@
   </head>
   <body>
     <div class="haze" aria-hidden="true"></div>
+
     <nav class="nav">
-      <a class="brand" href="#top" aria-label="Lifeboat home">
+      <a class="brand" href="./index.html" aria-label="Lifeboat home">
         <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="9.4 9.4" stroke-dashoffset="4.7"/><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="16" cy="16" r="9.5" fill="none" stroke="currentColor" stroke-width="1"/></svg>
         <span>lifeboat</span>
       </a>
       <div class="links">
-        <a href="#free">Sign up free</a>
-        <a href="#drill">Drill</a>
-        <a href="#life">Real life</a>
-        <a href="#canaries-sec">Canaries</a>
-        <a href="#exposure">Exposure</a>
-        <a href="#honest">What's real</a>
+        <a href="./try.html">Try it free</a>
+        <a href="./story.html">See an attack fail</a>
+        <a href="./family.html">For families</a>
+        <a href="./tech.html">Under the hood</a>
       </div>
-      <a class="gh" href="https://github.com/dotandev/lifeboat" target="_blank" rel="noreferrer" aria-label="Source on GitHub">
         <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
       </a>
     </nav>
 
     <header class="hero" id="top">
-      <p class="eyebrow">Post-quantum smart accounts on Stellar</p>
-      <h1>Your keys, quantum&#8209;proof<br />the moment it matters.</h1>
+      <p class="eyebrow">A safer Stellar wallet</p>
+      <h1>Your money stays safe,<br />even from quantum computers.</h1>
       <p class="lede">
-        Lifeboat is a Stellar account you use with your normal key or your Face ID passkey today.
-        The moment anyone proves they can forge Ed25519 or P-256, it switches itself to
-        post-quantum ML-DSA signatures. For good.
+        Use it like any wallet: unlock with Face ID or your fingerprint. If quantum computers ever
+        break the locks crypto uses today, Lifeboat notices by itself and switches your account to
+        a quantum-safe lock before thieves can get in.
       </p>
       <div class="ctas">
-        <a class="cta solid" href="#free">Open one free <i>→</i></a>
-        <a class="cta" href="#drill">Run the Q-Day drill <i>→</i></a>
-        <button class="cta" id="play-story">Watch the story <i>▶</i></button>
-        <a class="cta" href="https://github.com/dotandev/lifeboat" target="_blank" rel="noreferrer">Read the code <i>→</i></a>
+        <a class="cta solid" href="./try.html">Try it free, 30 seconds <i>→</i></a>
+        <button class="cta" id="play-story">Watch the 1-minute story <i>▶</i></button>
       </div>
+      <p class="techline">For the technical: Ed25519 or passkey (P-256) today, ML-DSA-65 after, triggered by on-chain quantum canaries. <a href="./tech.html">Details</a></p>
       <div id="scene" class="scene"></div>
     </header>
 
     <section class="numbers four reveal">
-      <div><b>2</b><span>keys: everyday Ed25519 or passkey, plus ML-DSA-65</span></div>
-      <div><b>1</b><span>public tripwire: a bounty only a quantum break can claim</span></div>
-      <div><b>20</b><span>XLM a day: the most a silent quantum thief can take in the drill</span></div>
-      <div><b>0</b><span>ways for a stolen classical key to lock you out</span></div>
+      <div><b>2</b><span>keys: Face ID for every day, plus a backup on a paper card</span></div>
+      <div><b>1</b><span>public alarm that goes off if quantum computers arrive</span></div>
+      <div><b>0</b><span>fees to open an account and to pay</span></div>
+      <div><b>2 of 3</b><span>family members can help if you lose your card</span></div>
     </section>
 
     <main>
       <section class="band reveal" id="how">
         <p class="bracket"><i>[</i> HOW IT WORKS <i>]</i></p>
-        <h2>Cheap today. Safe on Q&#8209;Day.</h2>
+        <h2>How it keeps you safe.</h2>
         <div class="three">
           <article>
             <svg viewBox="0 0 120 80" class="art" aria-hidden="true"><rect x="10" y="22" width="44" height="34" rx="6"/><path d="M20 22v-8a12 12 0 0 1 24 0v8"/><rect x="66" y="22" width="44" height="34" rx="6" class="pk"/><path d="M76 22v-8a12 12 0 0 1 24 0v8" class="pk"/></svg>
             <h3>Two keys</h3>
-            <p>Pay with Ed25519 or a passkey, as you do now. A post-quantum ML-DSA-65 key waits alongside, verified on-chain by Protocol 30.</p>
+            <p>Pay with Face ID, like any app. A second, quantum-safe key lives on a paper card in your drawer. You won't need it unless quantum computers arrive.</p>
           </article>
           <article>
             <svg viewBox="0 0 120 80" class="art" aria-hidden="true"><path d="M40 70 Q60 10 80 70 Z"/><path d="M48 70V40M56 70V30M64 70V30M72 70V40" class="thin"/><ellipse cx="60" cy="52" rx="8" ry="7" class="pk"/></svg>
-            <h3>Quantum canaries</h3>
-            <p>Bounties locked to keys nobody knows, made by hashing a public sentence onto the curve. Only a real break can claim one.</p>
+            <h3>A public alarm</h3>
+            <p>We locked a cash reward behind today's crypto. Only a quantum computer could claim it, so the moment someone does, every Lifeboat knows. Like a canary in a coal mine.</p>
           </article>
           <article>
             <svg viewBox="0 0 120 80" class="art" aria-hidden="true"><path d="M10 60 q 15 -10 30 0 t 30 0 t 30 0"/><path d="M60 54 L 92 54 L 84 66 L 68 66 Z" class="pk"/><path d="M76 54V24 L 96 50 H 76" class="pk"/></svg>
-            <h3>Automatic lockdown</h3>
-            <p>When a canary falls, every Lifeboat watching it stops trusting classical keys, and nobody can switch it back.</p>
+            <h3>Automatic safe mode</h3>
+            <p>When the alarm goes off, your account stops accepting the old key and only opens with your quantum-safe card. Nobody, not even a thief with your phone, can switch it back.</p>
           </article>
         </div>
       </section>
 
-      <section class="band reveal" id="free">
-        <p class="bracket"><i>[</i> SIGN UP FREE <i>]</i></p>
-        <h2>Open a Lifeboat with Face ID. Pay zero fees.</h2>
-        <p class="sub">
-          No XLM, no exchange, no 24 words to type in. Your keys stay on your device; a sponsor
-          carries your signed request to Stellar and pays the fee. It can't touch your money, and
-          your address exists before your account does, so friends can pay you first.
-        </p>
-        <div class="free">
-          <div class="phone">
-            <div class="flow" aria-hidden="true">
-              <div class="node" id="n-you"><b>You</b><span>passkey</span></div>
-              <svg viewBox="0 0 120 20" class="wire"><path d="M2 10 H118" id="w-1"/></svg>
-              <div class="node" id="n-sponsor"><b>Sponsor</b><span>pays the fee</span></div>
-              <svg viewBox="0 0 120 20" class="wire"><path d="M2 10 H118" id="w-2"/></svg>
-              <div class="node" id="n-chain"><b>Stellar</b><span>testnet</span></div>
-            </div>
-            <div class="addr"><span>Your address</span><code id="free-addr">not created yet</code></div>
-            <div class="meters">
-              <div><span>Balance</span><b id="free-bal">0 XLM</b></div>
-              <div><span>Fees you paid</span><b id="free-fees" class="zero">0 XLM</b></div>
-              <div><span>Sponsor paid</span><b id="free-sponsor">0 XLM</b></div>
-            </div>
-            <div class="free-actions">
-              <button class="cta solid" id="free-go">Create my Lifeboat <i>▶</i></button>
-              <button class="cta" id="free-pay" disabled>Pay a shop 5 XLM <i>▶</i></button>
-              <button class="cta" id="free-abuse" disabled>Try to trick the sponsor <i>▶</i></button>
-            </div>
-            <ol class="mini" id="free-log"></ol>
-          </div>
-          <div class="free-side">
-            <article>
-              <p class="bracket small"><i>[</i> WORKS WITH YOUR DAPP <i>]</i></p>
-              <h3>A standard Stellar wallet.</h3>
-              <p>Lifeboat speaks <b>SEP-43</b>, the interface Stellar Wallets Kit uses, and signs for any stellar-sdk contract client. The payment button here uses an unmodified generated client for the XLM token.</p>
-<pre><code>// any stellar-sdk contract client
-const tx = await xlm.transfer(
-  { from: lifeboat, to: shop, amount });
-await tx.signAuthEntries({
-  address: lifeboat,
-  authorizeEntry: wallet.authorizeEntry });
-await sponsor.submit(op(tx));</code></pre>
-            </article>
-            <article>
-              <p class="bracket small"><i>[</i> SPONSOR GUARDRAILS <i>]</i></p>
-              <ul class="ticks">
-                <li>Pays only for the factory's sign-up or for calls signed by a real Lifeboat, checked by on-chain code hash.</li>
-                <li>Never signs anything itself, so nobody can spend its XLM.</li>
-                <li>Fee caps, per-account daily limits and a sign-up rate limit.</li>
-                <li>Self-host it: <code>npm run sponsor</code>.</li>
-              </ul>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="band reveal" id="drill">
-        <p class="bracket"><i>[</i> Q-DAY DRILL <i>]</i></p>
-        <h2>Stage Q-Day yourself.</h2>
-        <p class="sub">
-          Real transactions on Stellar testnet, signed in your browser. Alice gets a fresh Lifeboat
-          that watches the official canaries plus a <em>drill</em> canary whose key this page knows.
-          Each step plays out in the scene above.
-        </p>
-
-        <div class="picker" id="picker">
-          <label><input type="radio" name="everyday" value="Ed25519" checked /> Ed25519 key</label>
-          <label id="pk-label"><input type="radio" name="everyday" value="Passkey" /> My real passkey <small>Face ID, Touch ID, Windows Hello</small></label>
-        </div>
-
-        <div class="drill">
-          <ol class="steps">
-            <li><button data-step="setup"><em>00</em><span>Give Alice a Lifeboat</span></button></li>
-            <li><button data-step="payWithClassicKey" disabled><em>01</em><span>Alice pays with her <span class="kname">Ed25519 key</span></span></button></li>
-            <li><button data-step="silentThiefHitsCap" disabled><em>02</em><span>A silent thief skips the canary and hits the daily cap</span></button></li>
-            <li><button data-step="attackerSwapsQuantumKey" disabled><em>03</em><span>A thief tries to swap her PQ key</span></button></li>
-            <li><button data-step="qDay" class="danger" disabled><em>04</em><span>Q-Day: crack the canary</span></button></li>
-            <li><button data-step="attackerDrains" disabled><em>05</em><span>Attacker drains with a forged <span class="kname">Ed25519 key</span></span></button></li>
-            <li><button data-step="payWithQuantumKey" disabled><em>06</em><span>Alice restores her PQ key from paper and pays</span></button></li>
-            <li><button data-step="tryDowngrade" disabled><em>07</em><span>Try to undo the lockdown</span></button></li>
-            <li><button id="show-card" class="ghost" disabled><em>✎</em><span>Print Alice's Lifeboat card</span></button></li>
-          </ol>
-
-          <aside class="account" id="account">
-            <p class="bracket small"><i>[</i> ALICE'S ACCOUNT <i>]</i></p>
-            <div class="row"><span>Contract</span><span id="acct-id" class="mono">not deployed</span></div>
-            <div class="row"><span>Everyday key</span><span id="acct-key">–</span></div>
-            <div class="row"><span>Mode</span><span id="acct-mode" class="pill">–</span></div>
-            <div class="row"><span>Balance</span><span id="acct-balance" class="big">–</span></div>
-            <div class="row"><span>Lockdown</span><span id="acct-lock">–</span></div>
-            <div class="cap">
-              <div class="row"><span>Classical key today</span><span id="acct-cap">–</span></div>
-              <div class="meter"><i id="cap-meter"></i></div>
-              <small>Above the daily cap, only ML-DSA can move money. That stops a thief who never touches a canary.</small>
-            </div>
-          </aside>
-        </div>
-
-        <ol id="timeline" class="timeline"></ol>
-      </section>
-
-      <section class="band reveal" id="life">
-        <p class="bracket"><i>[</i> REAL LIFE <i>]</i></p>
-        <h2>Built for families, not just cryptographers.</h2>
-        <p class="sub">
-          Paper gets lost. People get sick. Lifeboat handles both on-chain, and each story below runs
-          for real on Stellar testnet. The waits are seconds here, days or a year in real life.
-        </p>
-        <div class="stories">
-          <article class="story" id="story-a">
-            <p class="bracket small"><i>[</i> STORY A <i>]</i></p>
-            <h3>"I lost my Lifeboat card."</h3>
-            <p>Pick people you trust. Any 2 of 3 can approve a new card. It only takes effect after a waiting period, so if it wasn't you, cancel it with the card you still have.</p>
-            <div class="cast" id="cast-a"></div>
-            <div class="clock"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="track"/><circle cx="22" cy="22" r="18" class="hand" id="clock-a"/></svg><span id="clock-a-label">waiting period: not started</span></div>
-            <button class="cta solid" id="play-a">Play on testnet <i>▶</i></button>
-            <ol class="mini" id="log-a"></ol>
-          </article>
-          <article class="story" id="story-b">
-            <p class="bracket small"><i>[</i> STORY B <i>]</i></p>
-            <h3>"If something happens to me."</h3>
-            <p>Name an heir. Every time you sign anything, the clock resets. If you go silent for the period you chose, your heir takes over with their own keys. No lawyer, no seed phrase in a will.</p>
-            <div class="cast" id="cast-b"></div>
-            <div class="clock"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="track"/><circle cx="22" cy="22" r="18" class="hand" id="clock-b"/></svg><span id="clock-b-label">silence clock: not started</span></div>
-            <button class="cta solid" id="play-b">Play on testnet <i>▶</i></button>
-            <ol class="mini" id="log-b"></ol>
-          </article>
-          <article class="story plain">
-            <p class="bracket small"><i>[</i> STORY C <i>]</i></p>
-            <h3>"A daily limit, like my bank card."</h3>
-            <p>Your everyday key can only spend up to a daily limit you set. Bigger payments need your Lifeboat card. A thief who copies your key, even one with a quantum computer who never trips a canary, gets the limit and nothing more.</p>
-            <a class="cta" href="#drill">See it in the drill, step 02 <i>→</i></a>
-          </article>
-        </div>
-      </section>
-
-      <section class="band reveal" id="canaries-sec">
-        <p class="bracket"><i>[</i> CANARIES <i>]</i></p>
-        <h2>Live on testnet. Verified in your browser.</h2>
-        <p class="sub">
-          Each key is the hash of a public sentence, mapped onto the curve with RFC 9380. Your
-          browser re-derives it right now and checks it matches the key stored on-chain.
-        </p>
-        <div id="canaries" class="grid"><div class="card muted">Loading canaries…</div></div>
-        <div class="watch">
-          <div>
-            <p class="bracket small"><i>[</i> WATCHTOWER <i>]</i></p>
-            <h3>Get the alarm the moment a canary falls.</h3>
-            <p>Run <code>npm run watch</code> and it polls every canary and your Lifeboats, and posts to any Slack or Discord webhook the second one is claimed.</p>
-          </div>
-          <pre><code>$ WATCH_WEBHOOK_URL=https://hooks… npm run watch
-🛟 Lifeboat watchtower: 2 canaries, 1 Lifeboat(s), webhook on
-08:03:55  🐤 Ed25519   CB53LLEO…  alive   bounty 4010 XLM
-08:03:55  🐤 Secp256r1 CDZHJSFX…  alive   bounty 4000 XLM
- 🚨 QUANTUM ALARM  The Ed25519 canary CCW477LE… has been claimed…</code></pre>
-        </div>
-      </section>
-
-      <section class="band reveal" id="exposure">
-        <p class="bracket"><i>[</i> EXPOSURE <i>]</i></p>
-        <h2>Is your account quantum&#8209;exposed?</h2>
-        <p class="sub">
-          On Stellar, an address <em>is</em> its Ed25519 public key, so every key has been public
-          since the day its account was made. Paste any <b>mainnet</b> address to see what sits behind
-          classical keys.
-        </p>
-        <div class="scan">
-          <input id="scan-input" placeholder="G… mainnet account" spellcheck="false" autocomplete="off" />
-          <button id="scan-btn" class="cta solid">Scan <i>→</i></button>
-          <button id="scan-random" class="cta">Random active account <i>↻</i></button>
-        </div>
-        <div id="scan-report" class="report"></div>
-        <div class="stat" id="netstat"></div>
-      </section>
-
-      <section class="band reveal" id="honest">
-        <p class="bracket"><i>[</i> WHAT'S REAL <i>]</i></p>
-        <h2>Nothing faked except the quantum computer.</h2>
-        <div class="road">
-          <div><h4>Real</h4><p>Both contracts, and on-chain Ed25519, passkey (WebAuthn) and ML-DSA-65 verification. Every transaction and rejection links to stellar.expert.</p></div>
-          <div><h4>Real</h4><p>The official canaries. Nobody, including us, holds their private keys.</p></div>
-          <div><h4>Real</h4><p>The 24-word Lifeboat card. Step 05 rebuilds the ML-DSA key from those words before it signs.</p></div>
-          <div class="sim"><h4>Simulated</h4><p>The quantum attacker. The drill canary's key was made by this page, and the attacker is handed Alice's everyday key, which is exactly what Shor's algorithm would give them. A real passkey can't be copied, so in passkey mode your own authenticator stands in for the forgery, and it asks you to confirm.</p></div>
+      <section class="band reveal" id="doors">
+        <p class="bracket"><i>[</i> START HERE <i>]</i></p>
+        <h2>Pick what you'd like to see.</h2>
+        <div class="doors">
+          <a class="door" href="./try.html"><em>1</em><h3>Try it free</h3><p>Open a real test account with Face ID in 30 seconds. No crypto needed, no fees.</p><span>Open an account →</span></a>
+          <a class="door" href="./story.html"><em>2</em><h3>See an attack fail</h3><p>Press play and watch a thief, then a quantum computer, try to rob Alice. Every attempt is blocked.</p><span>Watch it happen →</span></a>
+          <a class="door" href="./family.html"><em>3</em><h3>For families</h3><p>Lost your backup card? Family can help. Something happens to you? Your heir inherits.</p><span>See how →</span></a>
+          <a class="door muted" href="./tech.html"><em>4</em><h3>Under the hood</h3><p>For the technical: the public alarm, an exposure checker, and exactly what's real.</p><span>Dig in →</span></a>
         </div>
       </section>
     </main>
 
-    <dialog id="card" class="cardmodal"><div class="paper" id="paper"></div></dialog>
 
     <footer>
       <p class="big-foot">Quantum-ready Stellar accounts. Today.</p>

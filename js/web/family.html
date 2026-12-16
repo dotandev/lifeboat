@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lifeboat · for families</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛟</text></svg>" />
+    <link rel="stylesheet" href="./style.css" />
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+  </head>
+  <body>
+    <div class="haze" aria-hidden="true"></div>
+
+    <nav class="nav">
+      <a class="brand" href="./index.html" aria-label="Lifeboat home">
+        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="9.4 9.4" stroke-dashoffset="4.7"/><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="16" cy="16" r="9.5" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+        <span>lifeboat</span>
+      </a>
+      <div class="links">
+        <a href="./try.html">Try it free</a>
+        <a href="./story.html">See an attack fail</a>
+        <a href="./family.html" class="on" aria-current="page">For families</a>
+        <a href="./tech.html">Under the hood</a>
+      </div>
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </nav>
+
+    <main class="sub-page">
+      <section class="band" id="life">
+        <p class="bracket"><i>[</i> REAL LIFE <i>]</i></p>
+        <h2>Built for families, not just experts.</h2>
+        <p class="sub">
+          Paper gets lost. People get sick. Lifeboat has a plan for both. Press play on a story to see
+          it happen for real. The waits are seconds here; in real life they'd be days, or a year.
+        </p>
+        <div class="stories">
+          <article class="story" id="story-a">
+            <p class="bracket small"><i>[</i> STORY A <i>]</i></p>
+            <h3>"I lost my backup card."</h3>
+            <p>Pick people you trust. Any 2 of 3 can approve a new card. It only takes effect after a waiting period, so if it wasn't you, cancel it with the card you still have.</p>
+            <div class="cast" id="cast-a"></div>
+            <div class="clock"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="track"/><circle cx="22" cy="22" r="18" class="hand" id="clock-a"/></svg><span id="clock-a-label">waiting period: not started</span></div>
+            <button class="cta solid" id="play-a">Play this story <i>▶</i></button>
+            <ol class="mini" id="log-a"></ol>
+          </article>
+          <article class="story" id="story-b">
+            <p class="bracket small"><i>[</i> STORY B <i>]</i></p>
+            <h3>"If something happens to me."</h3>
+            <p>Name an heir. Every time you sign anything, the clock resets. If you go silent for the period you chose, your heir takes over with their own keys. No lawyer, no seed phrase in a will.</p>
+            <div class="cast" id="cast-b"></div>
+            <div class="clock"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="track"/><circle cx="22" cy="22" r="18" class="hand" id="clock-b"/></svg><span id="clock-b-label">silence clock: not started</span></div>
+            <button class="cta solid" id="play-b">Play this story <i>▶</i></button>
+            <ol class="mini" id="log-b"></ol>
+          </article>
+          <article class="story plain">
+            <p class="bracket small"><i>[</i> STORY C <i>]</i></p>
+            <h3>"A daily limit, like my bank card."</h3>
+            <p>Your everyday key can only spend up to a daily limit you set. Bigger payments need your paper backup card. A thief who copies your key, even one with a quantum computer who never trips a canary, gets the limit and nothing more.</p>
+            <a class="cta" href="./story.html">See it in the attack story <i>→</i></a>
+          </article>
+        </div>
+      </section>
+
+      <section class="band nextup">
+        <p>Ready to try it yourself?</p>
+        <a class="cta solid" href="./try.html">Open a free account <i>→</i></a>
+      </section>
+    </main>
+
+
+    <footer>
+      <p class="big-foot">Quantum-ready Stellar accounts. Today.</p>
+      <div class="foot-row">
+        <span>Built for Stellar Hacks: Full Orbit · MIT</span>
+        <a href="https://github.com/dotandev/lifeboat">Source on GitHub →</a>
+      </div>
+    </footer>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

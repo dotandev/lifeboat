@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lifeboat · under the hood</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛟</text></svg>" />
+    <link rel="stylesheet" href="./style.css" />
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+  </head>
+  <body>
+    <div class="haze" aria-hidden="true"></div>
+
+    <nav class="nav">
+      <a class="brand" href="./index.html" aria-label="Lifeboat home">
+        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="9.4 9.4" stroke-dashoffset="4.7"/><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="16" cy="16" r="9.5" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+        <span>lifeboat</span>
+      </a>
+      <div class="links">
+        <a href="./try.html">Try it free</a>
+        <a href="./story.html">See an attack fail</a>
+        <a href="./family.html">For families</a>
+        <a href="./tech.html" class="on" aria-current="page">Under the hood</a>
+      </div>
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </nav>
+
+    <main class="sub-page">
+      <section class="band under" id="under">
+        <p class="bracket"><i>[</i> UNDER THE HOOD <i>]</i></p>
+        <h2>For the curious and the technical.</h2>
+        <p class="sub">
+          You don't need any of this to use Lifeboat. It's here so anyone can check the alarm is
+          real, see whether their own account is exposed, and see exactly what is and isn't simulated.
+        </p>
+      </section>
+
+      <section class="band reveal" id="canaries-sec">
+        <p class="bracket"><i>[</i> CANARIES <i>]</i></p>
+        <h2>Live on testnet. Verified in your browser.</h2>
+        <p class="sub">
+          Each key is the hash of a public sentence, mapped onto the curve with RFC 9380. Your
+          browser re-derives it right now and checks it matches the key stored on-chain.
+        </p>
+        <div id="canaries" class="grid"><div class="card muted">Loading canaries…</div></div>
+        <div class="watch">
+          <div>
+            <p class="bracket small"><i>[</i> WATCHTOWER <i>]</i></p>
+            <h3>Get the alarm the moment a canary falls.</h3>
+            <p>Run <code>npm run watch</code> and it polls every canary and your Lifeboats, and posts to any Slack or Discord webhook the second one is claimed.</p>
+          </div>
+          <pre><code>$ WATCH_WEBHOOK_URL=https://hooks… npm run watch
+🛟 Lifeboat watchtower: 2 canaries, 1 Lifeboat(s), webhook on
+08:03:55  🐤 Ed25519   CB53LLEO…  alive   bounty 4010 XLM
+08:03:55  🐤 Secp256r1 CDZHJSFX…  alive   bounty 4000 XLM
+ 🚨 QUANTUM ALARM  The Ed25519 canary CCW477LE… has been claimed…</code></pre>
+        </div>
+      </section>
+
+      <section class="band reveal" id="exposure">
+        <p class="bracket"><i>[</i> EXPOSURE <i>]</i></p>
+        <h2>Is your account quantum&#8209;exposed?</h2>
+        <p class="sub">
+          On Stellar, an address <em>is</em> its Ed25519 public key, so every key has been public
+          since the day its account was made. Paste any <b>mainnet</b> address to see what sits behind
+          classical keys.
+        </p>
+        <div class="scan">
+          <input id="scan-input" placeholder="G… mainnet account" spellcheck="false" autocomplete="off" />
+          <button id="scan-btn" class="cta solid">Scan <i>→</i></button>
+          <button id="scan-random" class="cta">Random active account <i>↻</i></button>
+        </div>
+        <div id="scan-report" class="report"></div>
+        <div class="stat" id="netstat"></div>
+      </section>
+
+      <section class="band reveal" id="honest">
+        <p class="bracket"><i>[</i> WHAT'S REAL <i>]</i></p>
+        <h2>Nothing faked except the quantum computer.</h2>
+        <div class="road">
+          <div><h4>Real</h4><p>Both contracts, and on-chain Ed25519, passkey (WebAuthn) and ML-DSA-65 verification. Every transaction and rejection links to stellar.expert.</p></div>
+          <div><h4>Real</h4><p>The official canaries. Nobody, including us, holds their private keys.</p></div>
+          <div><h4>Real</h4><p>The 24-word Lifeboat card. Step 05 rebuilds the ML-DSA key from those words before it signs.</p></div>
+          <div class="sim"><h4>Simulated</h4><p>The quantum attacker. The drill canary's key was made by this page, and the attacker is handed Alice's everyday key, which is exactly what Shor's algorithm would give them. A real passkey can't be copied, so in passkey mode your own authenticator stands in for the forgery, and it asks you to confirm.</p></div>
+        </div>
+      </section>
+    </main>
+
+
+    <footer>
+      <p class="big-foot">Quantum-ready Stellar accounts. Today.</p>
+      <div class="foot-row">
+        <span>Built for Stellar Hacks: Full Orbit · MIT</span>
+        <a href="https://github.com/dotandev/lifeboat">Source on GitHub →</a>
+      </div>
+    </footer>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

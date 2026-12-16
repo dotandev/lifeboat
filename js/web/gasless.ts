@@ -12,6 +12,7 @@ import type { ClassicSigner } from "../src/keys.js";
 import { fund } from "../src/network.js";
 import { browserPasskey, createBrowserPasskey, softwarePasskey, type StoredPasskey } from "../src/passkey.js";
 import { httpSponsor, localSponsor, type Relayer } from "../src/sponsor.js";
+import { reasonHtml } from "./plain.js";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -32,7 +33,7 @@ function log(r: StepResult | string) {
   if (typeof r === "string") li.textContent = r;
   else {
     li.className = r.outcome;
-    li.innerHTML = `<b>${r.outcome === "accepted" ? "accepted" : "refused"}</b>${esc(you(r.step))}${r.reason ? ` · <i>${esc(you(r.reason))}</i>` : ""}${r.url ? ` · <a href="${r.url}" target="_blank" rel="noreferrer">tx</a>` : ""}`;
+    li.innerHTML = `<b>${r.outcome === "accepted" ? "done" : "stopped"}</b>${esc(you(r.step).replace(/: C[A-Z0-9]{55}$/, ""))}${reasonHtml(r.reason && you(r.reason), esc)}${r.url ? ` · <a href="${r.url}" target="_blank" rel="noreferrer">receipt</a>` : ""}`;
   }
   list.append(li);
 }
@@ -52,6 +53,12 @@ async function travel() {
 function rest() {
   document.querySelectorAll("#free .lit").forEach((n) => n.classList.remove("lit"));
   document.querySelectorAll("#free .live").forEach((n) => n.classList.remove("live"));
+}
+
+function hint(text: string) {
+  const h = $("#free-hint");
+  h.textContent = text;
+  h.classList.add("now");
 }
 
 function setMeter(id: string, text: string) {
@@ -75,7 +82,7 @@ async function getRelayer(): Promise<Relayer> {
     relayer = await httpSponsor(url);
   } else {
     if (!deployments.factory) throw new Error("no factory in deployments/testnet.json: run `npm run gasless` once");
-    log("Starting a sponsor in this page (set VITE_SPONSOR_URL to use `npm run sponsor`).");
+    log("Getting the fee sponsor ready…");
     const key = Keypair.random();
     await fund(key.publicKey());
     relayer = localSponsor(key, { factory: deployments.factory.id, lifeboatWasm: deployments.wasm.lifeboat });
@@ -92,7 +99,7 @@ async function everydayKey(): Promise<ClassicSigner> {
   let stored: StoredPasskey;
   if (saved) stored = JSON.parse(saved) as StoredPasskey;
   else {
-    log("Your device will ask for Face ID, Touch ID or your PIN to make a passkey.");
+    hint("Your device is asking for Face ID, your fingerprint or PIN. That creates your key.");
     stored = await createBrowserPasskey("My Lifeboat");
     localStorage.setItem("lifeboat-free-passkey", JSON.stringify(stored));
   }
@@ -116,8 +123,10 @@ async function signUp() {
   const addr = $("#free-addr");
   addr.textContent = drill.account;
   addr.className = "ghost";
+  hint("Making your account number and getting a friend to send you 25 test XLM…");
   log(await drill.predict());
   log(await drill.friendPaysFirst());
+  hint("Opening your account. The sponsor pays the fee…");
   await refresh();
   await travel();
   try {
@@ -128,10 +137,12 @@ async function signUp() {
   addr.className = "real";
   await refresh();
   created = true;
+  hint("Your account is open, with 25 test XLM in it and 0 fees paid. Now try step 2.");
 }
 
 async function pay() {
   if (!drill) return;
+  hint("Confirm with Face ID, your fingerprint or PIN. The sponsor pays the fee…");
   await travel();
   try {
     log(await drill.payThroughAnyDapp());
@@ -139,6 +150,7 @@ async function pay() {
     rest();
   }
   await refresh();
+  hint("Paid. You still haven't spent anything on fees. That's it: you have a quantum-ready account.");
 }
 
 async function abuse() {
@@ -154,7 +166,9 @@ function wire(id: string, run: () => Promise<void>) {
     try {
       await run();
     } catch (e) {
-      log(`Error: ${e instanceof Error ? e.message : String(e)}`);
+      const msg = e instanceof Error ? e.message : String(e);
+      hint(/NotAllowed|cancel/i.test(msg) ? "Face ID was cancelled. Press the button to try again." : "Something went wrong. Press the button to try again.");
+      log(`Error: ${msg}`);
     } finally {
       buttons.forEach((b) => (b.disabled = b.id !== "free-go" && !created));
     }

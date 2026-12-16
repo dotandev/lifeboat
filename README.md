@@ -4,7 +4,11 @@
 
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) (Dec 14–29, 2026). Live on Stellar testnet.
 
-- **Live app:** https://dotandev.github.io/lifeboat/ (runs real testnet transactions from your browser)
+- **Live app:** https://dotandev.github.io/lifeboat/ (runs real testnet transactions from your browser). Five pages, written for people who have never used crypto:
+  [Try it free](https://dotandev.github.io/lifeboat/try.html) (open an account with Face ID, zero fees),
+  [See an attack fail](https://dotandev.github.io/lifeboat/story.html) (one button plays the whole Q-Day story),
+  [For families](https://dotandev.github.io/lifeboat/family.html) (lost card, inheritance),
+  [Under the hood](https://dotandev.github.io/lifeboat/tech.html) (canaries, exposure scanner, what's real).
 - **One-command demo:** `cd js && npm install && npm run demo` (or `npm run demo:passkey`)
 - **What's real vs simulated:** [see below](#whats-real-whats-simulated)
 

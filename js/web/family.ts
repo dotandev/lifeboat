@@ -6,6 +6,7 @@ import deployments from "../../deployments/testnet.json";
 import { fromHex } from "../src/bytes.js";
 import type { StepResult } from "../src/drill.js";
 import { FamilyDrill } from "../src/family.js";
+import { reasonHtml } from "./plain.js";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -35,7 +36,7 @@ function log(list: HTMLElement, r: StepResult | string) {
     li.textContent = r;
   } else {
     li.className = r.outcome;
-    li.innerHTML = `<b>${r.outcome === "accepted" ? "accepted" : "rejected"}</b>${esc(r.step)}${r.reason ? ` · <i>${esc(r.reason)}</i>` : ""}${r.url ? ` · <a href="${r.url}" target="_blank" rel="noreferrer">tx</a>` : ""}`;
+    li.innerHTML = `<b>${r.outcome === "accepted" ? "done" : "stopped"}</b>${esc(r.step)}${reasonHtml(r.reason, esc)}${r.url ? ` · <a href="${r.url}" target="_blank" rel="noreferrer">receipt</a>` : ""}`;
   }
   list.append(li);
 }
