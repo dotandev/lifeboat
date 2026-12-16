@@ -43,9 +43,10 @@
       <div id="scene" class="scene"></div>
     </header>
 
-    <section class="numbers reveal">
+    <section class="numbers four reveal">
       <div><b>2</b><span>keys: everyday Ed25519 or passkey, plus ML-DSA-65</span></div>
       <div><b>1</b><span>public tripwire: a bounty only a quantum break can claim</span></div>
+      <div><b>20</b><span>XLM a day: the most a silent quantum thief can take in the drill</span></div>
       <div><b>0</b><span>ways for a stolen classical key to lock you out</span></div>
     </section>
 
@@ -90,11 +91,12 @@
           <ol class="steps">
             <li><button data-step="setup"><em>00</em><span>Give Alice a Lifeboat</span></button></li>
             <li><button data-step="payWithClassicKey" disabled><em>01</em><span>Alice pays with her <span class="kname">Ed25519 key</span></span></button></li>
-            <li><button data-step="attackerSwapsQuantumKey" disabled><em>02</em><span>A thief tries to swap her PQ key</span></button></li>
-            <li><button data-step="qDay" class="danger" disabled><em>03</em><span>Q-Day: crack the canary</span></button></li>
-            <li><button data-step="attackerDrains" disabled><em>04</em><span>Attacker drains with a forged <span class="kname">Ed25519 key</span></span></button></li>
-            <li><button data-step="payWithQuantumKey" disabled><em>05</em><span>Alice restores her PQ key from paper and pays</span></button></li>
-            <li><button data-step="tryDowngrade" disabled><em>06</em><span>Try to undo the lockdown</span></button></li>
+            <li><button data-step="silentThiefHitsCap" disabled><em>02</em><span>A silent thief skips the canary and hits the daily cap</span></button></li>
+            <li><button data-step="attackerSwapsQuantumKey" disabled><em>03</em><span>A thief tries to swap her PQ key</span></button></li>
+            <li><button data-step="qDay" class="danger" disabled><em>04</em><span>Q-Day: crack the canary</span></button></li>
+            <li><button data-step="attackerDrains" disabled><em>05</em><span>Attacker drains with a forged <span class="kname">Ed25519 key</span></span></button></li>
+            <li><button data-step="payWithQuantumKey" disabled><em>06</em><span>Alice restores her PQ key from paper and pays</span></button></li>
+            <li><button data-step="tryDowngrade" disabled><em>07</em><span>Try to undo the lockdown</span></button></li>
             <li><button id="show-card" class="ghost" disabled><em>✎</em><span>Print Alice's Lifeboat card</span></button></li>
           </ol>
 
@@ -105,6 +107,11 @@
             <div class="row"><span>Mode</span><span id="acct-mode" class="pill">–</span></div>
             <div class="row"><span>Balance</span><span id="acct-balance" class="big">–</span></div>
             <div class="row"><span>Lockdown</span><span id="acct-lock">–</span></div>
+            <div class="cap">
+              <div class="row"><span>Classical key today</span><span id="acct-cap">–</span></div>
+              <div class="meter"><i id="cap-meter"></i></div>
+              <small>Above the daily cap, only ML-DSA can move money. That stops a thief who never touches a canary.</small>
+            </div>
           </aside>
         </div>
 
@@ -119,6 +126,18 @@
           browser re-derives it right now and checks it matches the key stored on-chain.
         </p>
         <div id="canaries" class="grid"><div class="card muted">Loading canaries…</div></div>
+        <div class="watch">
+          <div>
+            <p class="bracket small"><i>[</i> WATCHTOWER <i>]</i></p>
+            <h3>Get the alarm the moment a canary falls.</h3>
+            <p>Run <code>npm run watch</code> and it polls every canary and your Lifeboats, and posts to any Slack or Discord webhook the second one is claimed.</p>
+          </div>
+          <pre><code>$ WATCH_WEBHOOK_URL=https://hooks… npm run watch
+🛟 Lifeboat watchtower: 2 canaries, 1 Lifeboat(s), webhook on
+08:03:55  🐤 Ed25519   CB53LLEO…  alive   bounty 4010 XLM
+08:03:55  🐤 Secp256r1 CDZHJSFX…  alive   bounty 4000 XLM
+ 🚨 QUANTUM ALARM  The Ed25519 canary CCW477LE… has been claimed…</code></pre>
+        </div>
       </section>
 
       <section class="band reveal" id="exposure">

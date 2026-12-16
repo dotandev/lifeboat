@@ -22,6 +22,11 @@ cannonballs bounce off its shield.*
 - **The Lifeboat card.** The post-quantum key is never needed before Q-Day, so it's a 24-word phrase
   you print and keep in a drawer. Step 5 of the drill rebuilds the ML-DSA key from those 24 words
   before signing.
+- **Daily cap on the classical key.** Even a *silent* quantum thief, one who forges your key but
+  never claims a canary, can take at most your daily cap. Anything bigger needs ML-DSA.
+- **Grow the bounty.** One click adds testnet XLM to a canary's bounty, with a live feed of funders.
+- **Watchtower.** `npm run watch` is the quantum alarm bell: it polls the canaries and your
+  Lifeboats and posts to a Slack or Discord webhook the moment one falls.
 - **Am I exposed?** Paste any mainnet G-address and see what sits behind keys a quantum computer
   could derive. (Every one: a Stellar address *is* its Ed25519 public key.)
 
@@ -61,6 +66,8 @@ Rules enforced on every authorization:
 
 The owner can also call `declare_emergency()` (ML-DSA signed) to lock down early, for example on news of a breakthrough.
 
+**Classical spending caps.** `set_classic_limit(token, Some(amount))` (ML-DSA signed) caps what the classical key *alone* can move of a token per day. `__check_auth` adds up every SEP-41 `transfer`, `approve` and `burn` in the authorization tree. Value a DeFi contract pulls from the account always shows up as one of those nested token calls. When a classical-only signature would push today's total over the cap, it fails with `SpendingLimitExceeded`. An ML-DSA signature lifts the cap. This is the answer to the silent attacker who never touches a canary: they get the cap, not the account.
+
 ## How to run
 
 Requirements: **Node 20+**. Rust with `stellar` CLI v30+ is needed only to rebuild or test the contracts.
@@ -73,6 +80,7 @@ npm run demo           # the full Q-Day drill on testnet (~1–2 min), prints ev
 npm run demo:passkey   # the same drill with a passkey (WebAuthn / P-256) as the everyday key
 npm run web            # web app at http://localhost:5173 (animated drill, real passkeys, Lifeboat card, scanner)
 npm run costs          # deploys Lifeboats and measures what every signing method costs
+npm run watch          # watchtower: alarm (and webhook via WATCH_WEBHOOK_URL) when a canary falls
 npm run verify-canary  # re-derive the official canary keys and check them against chain
 npm run typecheck
 ```
@@ -82,7 +90,7 @@ There are no environment variables and no secrets. Every account the demo uses i
 Contracts:
 
 ```bash
-cargo test                 # 30 tests: canary forgery/front-running, every mode, Q-day lockdown, passkeys, attacks
+cargo test                 # 36 tests: canary forgery/front-running, every mode, Q-day lockdown, passkeys, spending caps, attacks
 stellar contract build     # builds target/wasm32v1-none/release/{lifeboat,canary}.wasm
 cd js && npm run deploy    # (optional) deploy fresh official canaries, rewrites deployments/testnet.json
 ```
@@ -91,20 +99,21 @@ cd js && npm run deploy    # (optional) deploy fresh official canaries, rewrites
 
 | What | ID |
 |---|---|
-| Lifeboat wasm hash | `645a0482cb9791c855e4fd4344346a506ac7b20901f49a5f5793ecc3d7501b52` |
+| Lifeboat wasm hash | `7fe06f728981c44a2697768ba32fee1260f388be76cc5a2388b9adb021a18046` |
 | Canary wasm hash | `800ff4a130eba96e954d842713e5c9e20e9fae1a21307d0090740ad43a7a87dd` |
 | Official Ed25519 canary | [`CB53LLEO5MU6MRADTKZSZ27XZXRZ77OHSQRCLNW4BHQVILYLYRAAGJVW`](https://stellar.expert/explorer/testnet/contract/CB53LLEO5MU6MRADTKZSZ27XZXRZ77OHSQRCLNW4BHQVILYLYRAAGJVW) |
 | Official P-256 canary | [`CDZHJSFX5OPJGOWD5DFQTCNGYSZDJ4OWJTTHFIAIRCARHFRVJRFEE3HL`](https://stellar.expert/explorer/testnet/contract/CDZHJSFX5OPJGOWD5DFQTCNGYSZDJ4OWJTTHFIAIRCARHFRVJRFEE3HL) |
 
-Two recorded drill runs: [`deployments/last-demo.json`](deployments/last-demo.json) (Ed25519 everyday key, Lifeboat [`CAT4FPV3…`](https://stellar.expert/explorer/testnet/contract/CAT4FPV3WQZRQSVBAZIZ6FQZE4M3CL3BYJPXZJWOU7SHLUS35SLBSRSA)) and [`deployments/last-demo-passkey.json`](deployments/last-demo-passkey.json) (passkey everyday key, Lifeboat [`CDQLXDII…`](https://stellar.expert/explorer/testnet/contract/CDQLXDIIMASEVQ3SHYBH34J3QLTBMBBI72MKQIQYJHBQ52EKCKKU3W6B), P-256 drill canary).
+Two recorded drill runs: [`deployments/last-demo.json`](deployments/last-demo.json) (Ed25519 everyday key, Lifeboat [`CBFMRFPL…`](https://stellar.expert/explorer/testnet/contract/CBFMRFPLKQOZIAT2EKOP57APDRBYUGALIVWDDHH6OFJNMBIU3GPUFN7V)) and [`deployments/last-demo-passkey.json`](deployments/last-demo-passkey.json) (passkey everyday key, Lifeboat [`CBD6X6AH…`](https://stellar.expert/explorer/testnet/contract/CBD6X6AHOL5HWA5MMUUPLZFOABBY526IE2MRKFMGJXQKHSJJBHXXUG5S), P-256 drill canary). Setup also sets a 20 XLM/day classical cap, signed with ML-DSA.
 
 | Step | Result | Ed25519 run | Passkey run |
 |---|---|---|---|
-| Alice pays Bob 5 XLM with her everyday key | ✔ accepted | [92fa5d73…](https://stellar.expert/explorer/testnet/tx/92fa5d73d50321741f94677e3c151dc50249992423eb7e10554f1e3a6dc3a6ff) | [1368d757…](https://stellar.expert/explorer/testnet/tx/1368d757a8e6aeb0201e198a44034f1200ed13a4f9051562c623931034f9cd0e) |
-| Thief forging her everyday key swaps in their own ML-DSA key | ✘ `QuantumSignatureRequired` | [213798f0…](https://stellar.expert/explorer/testnet/tx/213798f03423cdb5c18eaadb9f6f5c08b93ceffa54d766913de8d82c8914d7cb) | [11562a6f…](https://stellar.expert/explorer/testnet/tx/11562a6f2f014531eed498779b2106a2a39778c218e5abd39eb150ef245ca0b2) |
-| Q-day: attacker forges the drill canary and takes its bounty | ✔ accepted | [16336e93…](https://stellar.expert/explorer/testnet/tx/16336e9344d4e79ea4c1156bbf220aa1cfb743ec1176bc89e13572a27cc5b836) | [be8282d4…](https://stellar.expert/explorer/testnet/tx/be8282d40ae699b5c689862765e06ccdc87ebebc4743bd4e6ce414fdbe0067dc) |
-| Attacker moves 90 XLM out with a forged everyday signature | ✘ `QuantumSignatureRequired` | [3055453b…](https://stellar.expert/explorer/testnet/tx/3055453b176677860eb0ef33482188aa2414e7e6f61faf23212310ab424a372e) | [ff7b83eb…](https://stellar.expert/explorer/testnet/tx/ff7b83eb81a94328a23720d34e51516fdfa29011f0556185d32177420e99bc11) |
-| Alice pays Bob 5 XLM with ML-DSA-65 | ✔ accepted | [35eb52df…](https://stellar.expert/explorer/testnet/tx/35eb52dfed06cb11fde8612ec8cb7f488f03234a8d8379f038200c9a5bdf0766) | [777ad0f7…](https://stellar.expert/explorer/testnet/tx/777ad0f7e4385f363c0e7e4eff0ec3c9445d0a006ac22897672f9c1d92f23261) |
+| Alice pays Bob 5 XLM with her everyday key | ✔ accepted | [a4c76a56…](https://stellar.expert/explorer/testnet/tx/a4c76a56a591582e2c4542a2c571b1a9c28bb2151fb3292e78915240089c23eb) | [9bc4df7e…](https://stellar.expert/explorer/testnet/tx/9bc4df7e539f2eb38b2a6cc68a01a44909672d73dacd175b5f85c3bfadce5af1) |
+| Silent thief (no canary claimed) tries to take 50 XLM with a forged everyday key | ✘ `SpendingLimitExceeded` (20 XLM/day cap) | [a97e8e46…](https://stellar.expert/explorer/testnet/tx/a97e8e46a49cd4d80ae6d24798b3ff706c31853ecd71caf7fce34df5a10c61f2) | [8a32ee54…](https://stellar.expert/explorer/testnet/tx/8a32ee5423aa8b2430771d7afdc09882c050630ffd47ed9f0bdc663d0ed3119b) |
+| Thief forging her everyday key swaps in their own ML-DSA key | ✘ `QuantumSignatureRequired` | [6b008e55…](https://stellar.expert/explorer/testnet/tx/6b008e55e0d9c5c0a2e5ff7216df4175a5c11c7530503262744320e87407611a) | [1c7e0731…](https://stellar.expert/explorer/testnet/tx/1c7e0731f150cd767cbf21baf861dd0dc4265d5eadcd9cabfbcbc1588b1edafd) |
+| Q-day: attacker forges the drill canary and takes its bounty | ✔ accepted | [1f269529…](https://stellar.expert/explorer/testnet/tx/1f26952925e1ea12cfba34eab2d0ae6b1698f13a44d506936d0fdc8fd674f423) | [5ec87f71…](https://stellar.expert/explorer/testnet/tx/5ec87f711c99aa8b0d9e93cf47e3dbe1977aabcf4b3fee6d475d205fe78d2a97) |
+| Attacker moves 90 XLM out with a forged everyday signature | ✘ `QuantumSignatureRequired` | [4eef8371…](https://stellar.expert/explorer/testnet/tx/4eef83719a0f3f3801348bd8ba9cb77b8cf1cbc64f75bb350f2c4e8c4087a5fa) | [c8eff761…](https://stellar.expert/explorer/testnet/tx/c8eff761423d50f7d0732f2e3e63f12855611793f155dae774186b6216f99a90) |
+| Alice pays Bob 5 XLM with ML-DSA-65 | ✔ accepted | [a5f526a7…](https://stellar.expert/explorer/testnet/tx/a5f526a7c443fb0483a26c578c3e77fcfecf06000a001708c363335e35eb7ada) | [e7e6c3b2…](https://stellar.expert/explorer/testnet/tx/e7e6c3b22637d319c5de96b0628938fdf94c4daf1a5796552916c26344dbf54e) |
 | Owner (both keys) tries to switch back to Classic | ✘ `QuantumLocked` (refused in simulation) | – | – |
 
 The attacker's transactions are submitted on purpose so the **contract** rejects them on-chain, where anyone can check. They don't just fail quietly in simulation. To do that, the demo borrows the resource footprint from a dry run.
@@ -133,7 +142,8 @@ Post-quantum security on Stellar costs a fraction of a cent per payment. Each au
 
 ## Threat model and limits
 
-- **Silent attacker.** Someone who can forge Ed25519 but never touches a canary can still move money out of a `Classic` account. The canary is a tripwire for public and opportunistic breaks, and its bounty pays people to go public. Accounts that can't take that risk use **`Hybrid`** mode, which requires the ML-DSA signature on everything. The attacker still can't change keys or disable the tripwire in any mode.
+- **Silent attacker.** Someone who can forge Ed25519 but never touches a canary can still move money out of a `Classic` account, **up to the daily classical cap** if the owner set one. The canary is a tripwire for public and opportunistic breaks, and its bounty pays people to go public. Accounts that can't take any risk use **`Hybrid`** mode, which requires the ML-DSA signature on everything. The attacker still can't change keys, caps or canaries, or disable the tripwire, in any mode.
+- **Cap coverage.** Caps count SEP-41 `transfer`, `approve` and `burn` calls on capped tokens. A non-standard token with other ways to move value isn't covered. Cap only tokens you know.
 - **Malicious canaries.** A canary is only as honest as its key. Anyone can deploy a canary whose key they know and trip it to grief accounts that watch it. The worst case is forced PQ-only mode, not theft. Watch only canaries whose key you have re-derived (`npm run verify-canary`).
 - **Unreadable canaries.** If a canary contract is archived or broken, the read fails and is treated as "not tripped", so a broken canary can't freeze accounts. Keep canary TTLs extended (anyone can), or use `Hybrid`.
 - **Lattice risk.** If ML-DSA itself is weakened, the owner rotates the PQ key with `rotate_pq_key`. A hash-based (SLH-DSA) signer is the natural next step once Soroban exposes it.

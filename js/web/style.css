@@ -291,3 +291,23 @@ dialog.cardmodal::backdrop { background: #10121c99; backdrop-filter: blur(4px); 
   *, *::before { animation: none !important; transition: none !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* ------------------------------------------------------------------ caps, funding, watchtower */
+.numbers.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 820px) { .numbers.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cap { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.cap .row { border: 0; padding: 0; }
+.cap small { color: var(--muted); font-size: 13px; display: block; }
+.fund { margin: 18px 0 14px; display: grid; gap: 8px; justify-items: start; }
+.fund small { color: var(--muted); font-size: 13px; }
+.feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.feed li { padding: 6px 10px; border-radius: 10px; background: var(--soft); animation: slidein .4s ease-out; }
+.feed li.trip { background: #ffe1ef; color: var(--accent); font-weight: 600; }
+.watch { margin-top: 26px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 24px; align-items: center; background: var(--ink); color: #fff; border-radius: 24px; padding: 28px; }
+.watch h3 { font: 600 26px/1.1 var(--display); letter-spacing: -.02em; margin: 0 0 8px; }
+.watch p { color: #c3c6d4; margin: 0; }
+.watch .bracket { color: #c3c6d4; }
+.watch code { font-family: var(--mono); color: #ffb3d6; }
+.watch pre { margin: 0; overflow-x: auto; background: #1b1e2d; border-radius: 16px; padding: 18px; font-size: 13px; line-height: 1.7; }
+.watch pre code { color: #e5e7f0; }
+@media (max-width: 820px) { .watch { grid-template-columns: minmax(0, 1fr); } }

@@ -7,11 +7,11 @@ import { Keypair } from "@stellar/stellar-sdk";
 
 import deployments from "../../deployments/testnet.json";
 import { fromHex, toHex } from "../src/bytes.js";
-import { canaryStatus, nothingUpMySleeveKey, type CanaryStatus } from "../src/canary.js";
+import { canaryEvents, canaryStatus, fundCanary, nothingUpMySleeveKey, type CanaryEvent, type CanaryStatus } from "../src/canary.js";
 import { QDayDrill, type StepResult } from "../src/drill.js";
 import { type ClassicSigner, quantumKeyFromPhrase, recoveryPhrase } from "../src/keys.js";
-import { Mode } from "../src/lifeboat.js";
-import { contractUrl, fund } from "../src/network.js";
+import { Mode, nativeXlm } from "../src/lifeboat.js";
+import { contractUrl, fund, txUrl } from "../src/network.js";
 import { browserPasskey, createBrowserPasskey, type StoredPasskey } from "../src/passkey.js";
 import { Scene } from "./scene.js";
 
@@ -44,21 +44,39 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 
 // ------------------------------------------------------------------ canaries
 
-function canaryCard(s: CanaryStatus, verified: boolean): string {
+function feed(events: CanaryEvent[]): string {
+  if (!events.length) return `<li class="muted">No deposits yet in the RPC's event window. Be the first.</li>`;
+  return events
+    .slice(0, 5)
+    .map((e) =>
+      e.kind === "tripped"
+        ? `<li class="trip">Claimed by <span class="mono">${short(e.who)}</span> · <a href="${txUrl(e.tx)}" target="_blank" rel="noreferrer">tx</a></li>`
+        : `<li>+${xlm(e.amount ?? 0n)} from <span class="mono">${short(e.who)}</span> · <a href="${txUrl(e.tx)}" target="_blank" rel="noreferrer">tx</a></li>`,
+    )
+    .join("");
+}
+
+function canaryCard(s: CanaryStatus, verified: boolean, events: CanaryEvent[]): string {
   const name = s.scheme === "Ed25519" ? "Ed25519 canary" : "P-256 (passkey) canary";
   const guards = s.scheme === "Ed25519" ? "Stellar accounts & most smart wallets" : "passkey / WebAuthn smart wallets";
   const bounty = s.bounty.map((b) => xlm(b.amount)).join(" + ") || "–";
   return `
-    <div class="card">
+    <div class="card" data-canary="${s.id}">
       <h3>${name} <span class="pill ${s.tripped ? "dead" : "alive"}">${s.tripped ? "fallen" : "alive"}</span></h3>
       <dl class="kv">
         <dt>Guards</dt><dd>${guards}</dd>
-        <dt>Bounty</dt><dd><b>${bounty}</b> to whoever forges a signature</dd>
+        <dt>Bounty</dt><dd><b class="bounty">${bounty}</b> to whoever forges a signature</dd>
         <dt>Seed</dt><dd class="mono">"${esc(s.seed)}"</dd>
         <dt>Key</dt><dd class="mono">${s.publicKeyHex.slice(0, 40)}…</dd>
         <dt>Check</dt><dd>${verified ? "Re-derived in your browser: nobody knows the private key" : "Key does not match seed"}</dd>
         <dt>Contract</dt><dd><a class="mono" href="${contractUrl(s.id)}" target="_blank" rel="noreferrer">${short(s.id)}</a></dd>
       </dl>
+      <div class="fund">
+        <button class="cta solid" data-fund="${s.id}" ${s.tripped ? "disabled" : ""}><span>Grow the bounty by 100 XLM</span> <i>+</i></button>
+        <small>A bigger bounty pays a quantum attacker to go public instead of stealing quietly. Testnet XLM, from a throwaway account.</small>
+      </div>
+      <p class="bracket small"><i>[</i> RECENT <i>]</i></p>
+      <ul class="feed">${feed(events)}</ul>
     </div>`;
 }
 
@@ -66,12 +84,40 @@ async function loadCanaries() {
   await viewerReady;
   const cards = await Promise.all(
     deployments.canaries.map(async (c) => {
-      const s = await canaryStatus(viewer.publicKey(), c.id);
+      const [s, events] = await Promise.all([
+        canaryStatus(viewer.publicKey(), c.id),
+        canaryEvents(c.id).catch(() => [] as CanaryEvent[]),
+      ]);
       const verified = toHex(nothingUpMySleeveKey(s.scheme, s.seed)) === s.publicKeyHex;
-      return canaryCard(s, verified);
+      return canaryCard(s, verified, events);
     }),
   );
   $("#canaries").innerHTML = cards.join("");
+  document.querySelectorAll<HTMLButtonElement>("[data-fund]").forEach((b) =>
+    b.addEventListener("click", () => void growBounty(b)),
+  );
+}
+
+async function growBounty(b: HTMLButtonElement) {
+  const id = b.dataset.fund!;
+  const card = b.closest(".card") as HTMLElement;
+  const label = b.querySelector("span") as HTMLElement;
+  b.disabled = true;
+  label.textContent = "Sending 100 XLM…";
+  try {
+    await viewerReady;
+    await fundCanary({ source: viewer, canaryId: id, token: nativeXlm(), amount: 100n * 10_000_000n });
+    const [s, events] = await Promise.all([canaryStatus(viewer.publicKey(), id), canaryEvents(id).catch(() => [])]);
+    const el = card.querySelector(".bounty") as HTMLElement;
+    el.textContent = s.bounty.map((x) => xlm(x.amount)).join(" + ");
+    el.animate([{ transform: "scale(1)" }, { transform: "scale(1.35)", color: "var(--accent)" }, { transform: "scale(1)" }], { duration: 700 });
+    (card.querySelector(".feed") as HTMLElement).innerHTML = feed(events);
+    label.textContent = "Thanks! Add another 100 XLM";
+  } catch (e) {
+    label.textContent = `Failed: ${e instanceof Error ? e.message.slice(0, 60) : String(e)}`;
+  } finally {
+    b.disabled = false;
+  }
 }
 
 // ------------------------------------------------------------------ everyday key picker
@@ -139,11 +185,18 @@ async function refreshAccount() {
   mode.className = `pill ${pq ? "pq" : "classic"}`;
   $("#acct-balance").textContent = xlm(s.balance);
   $("#acct-lock").textContent = s.lockdown ? (s.lockdown.startsWith("Canary") ? "canary fell" : "owner") : "none";
+  if (pq) {
+    $("#acct-cap").textContent = "off: post-quantum only";
+    ($("#cap-meter") as HTMLElement).style.width = "100%";
+  } else if (s.classicLimit !== null) {
+    $("#acct-cap").textContent = `${xlm(s.classicSpent)} of ${xlm(s.classicLimit)}`;
+    ($("#cap-meter") as HTMLElement).style.width = `${Math.min(100, (Number(s.classicSpent) / Number(s.classicLimit)) * 100)}%`;
+  }
   $("#account").classList.toggle("locked", pq);
 }
 
-type StepName = "setup" | "payWithClassicKey" | "attackerSwapsQuantumKey" | "qDay" | "attackerDrains" | "payWithQuantumKey" | "tryDowngrade";
-const order: StepName[] = ["setup", "payWithClassicKey", "attackerSwapsQuantumKey", "qDay", "attackerDrains", "payWithQuantumKey", "tryDowngrade"];
+type StepName = "setup" | "payWithClassicKey" | "silentThiefHitsCap" | "attackerSwapsQuantumKey" | "qDay" | "attackerDrains" | "payWithQuantumKey" | "tryDowngrade";
+const order: StepName[] = ["setup", "payWithClassicKey", "silentThiefHitsCap", "attackerSwapsQuantumKey", "qDay", "attackerDrains", "payWithQuantumKey", "tryDowngrade"];
 
 async function setup() {
   timeline.innerHTML = "";
@@ -178,6 +231,14 @@ const actions: Record<StepName, () => Promise<StepResult>> = {
     say(`Alice pays Bob with her ${drill!.passkeyMode ? "passkey" : "Ed25519 key"}.`);
     const r = await drill!.payWithClassicKey();
     if (r.outcome === "accepted") await scene.pay(5, false);
+    return r;
+  },
+  async silentThiefHitsCap() {
+    say("A silent thief forges Alice's key but never touches a canary, so no alarm goes off…");
+    if (drill!.passkeyMode) note("Your passkey now plays the thief's forged signature. Confirm it.", "prompt");
+    const r = await drill!.silentThiefHitsCap();
+    await scene.attack(r.reason ?? "rejected", r.outcome === "accepted");
+    say("Capped. The classical key alone can move only 20 XLM a day. More needs ML-DSA.");
     return r;
   },
   async attackerSwapsQuantumKey() {

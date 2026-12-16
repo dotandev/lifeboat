@@ -12,6 +12,7 @@ npm run demo          # Q-Day drill on Stellar testnet; exits non-zero if any se
 
 Expected output, in order:
 - `✔ accepted`: Alice pays Bob with her everyday key (Ed25519; a passkey with `npm run demo:passkey`)
+- `✘ rejected on-chain`: silent thief hits the 20 XLM/day classical cap (`SpendingLimitExceeded (#10)`)
 - `✘ rejected on-chain`: thief swaps the PQ key (`QuantumSignatureRequired (#3)`)
 - `✔ accepted`: drill canary claimed (Q-day)
 - `✘ rejected on-chain`: attacker drains with Ed25519 (`QuantumSignatureRequired (#3)`)
@@ -27,10 +28,11 @@ Each step prints a `stellar.expert` link. Results are written to `deployments/la
 |---|---|---|
 | `npm run demo:passkey` | `js/` | Same drill, everyday key is a passkey (WebAuthn / P-256) |
 | `npm run costs` | `js/` | Measures fee / instructions / size for every signing method on testnet |
+| `npm run watch` | `js/` | Watchtower: polls canaries/Lifeboats, `--once` for CI, `WATCH_WEBHOOK_URL` for alerts |
 | `npm run web` | `js/` | Web app on http://localhost:5173 |
 | `npm run verify-canary` | `js/` | Re-derives canary keys from their seeds and compares with chain |
 | `npm run typecheck` | `js/` | TypeScript, SDK + web |
-| `cargo test` | repo root | 30 contract tests |
+| `cargo test` | repo root | 36 contract tests |
 | `stellar contract build` | repo root | Wasm build (needs stellar CLI ≥ 30) |
 | `npm run deploy` | `js/` | Deploy new official canaries (rewrites `deployments/testnet.json`) |
 
