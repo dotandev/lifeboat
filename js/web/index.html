@@ -17,6 +17,7 @@
         <span>lifeboat</span>
       </a>
       <div class="links">
+        <a href="#free">Sign up free</a>
         <a href="#drill">Drill</a>
         <a href="#life">Real life</a>
         <a href="#canaries-sec">Canaries</a>
@@ -37,7 +38,8 @@
         post-quantum ML-DSA signatures. For good.
       </p>
       <div class="ctas">
-        <a class="cta solid" href="#drill">Run the Q-Day drill <i>→</i></a>
+        <a class="cta solid" href="#free">Open one free <i>→</i></a>
+        <a class="cta" href="#drill">Run the Q-Day drill <i>→</i></a>
         <button class="cta" id="play-story">Watch the story <i>▶</i></button>
         <a class="cta" href="https://github.com/dotandev/lifeboat" target="_blank" rel="noreferrer">Read the code <i>→</i></a>
       </div>
@@ -71,6 +73,62 @@
             <h3>Automatic lockdown</h3>
             <p>When a canary falls, every Lifeboat watching it stops trusting classical keys, and nobody can switch it back.</p>
           </article>
+        </div>
+      </section>
+
+      <section class="band reveal" id="free">
+        <p class="bracket"><i>[</i> SIGN UP FREE <i>]</i></p>
+        <h2>Open a Lifeboat with Face ID. Pay zero fees.</h2>
+        <p class="sub">
+          No XLM, no exchange, no 24 words to type in. Your keys stay on your device; a sponsor
+          carries your signed request to Stellar and pays the fee. It can't touch your money, and
+          your address exists before your account does, so friends can pay you first.
+        </p>
+        <div class="free">
+          <div class="phone">
+            <div class="flow" aria-hidden="true">
+              <div class="node" id="n-you"><b>You</b><span>passkey</span></div>
+              <svg viewBox="0 0 120 20" class="wire"><path d="M2 10 H118" id="w-1"/></svg>
+              <div class="node" id="n-sponsor"><b>Sponsor</b><span>pays the fee</span></div>
+              <svg viewBox="0 0 120 20" class="wire"><path d="M2 10 H118" id="w-2"/></svg>
+              <div class="node" id="n-chain"><b>Stellar</b><span>testnet</span></div>
+            </div>
+            <div class="addr"><span>Your address</span><code id="free-addr">not created yet</code></div>
+            <div class="meters">
+              <div><span>Balance</span><b id="free-bal">0 XLM</b></div>
+              <div><span>Fees you paid</span><b id="free-fees" class="zero">0 XLM</b></div>
+              <div><span>Sponsor paid</span><b id="free-sponsor">0 XLM</b></div>
+            </div>
+            <div class="free-actions">
+              <button class="cta solid" id="free-go">Create my Lifeboat <i>▶</i></button>
+              <button class="cta" id="free-pay" disabled>Pay a shop 5 XLM <i>▶</i></button>
+              <button class="cta" id="free-abuse" disabled>Try to trick the sponsor <i>▶</i></button>
+            </div>
+            <ol class="mini" id="free-log"></ol>
+          </div>
+          <div class="free-side">
+            <article>
+              <p class="bracket small"><i>[</i> WORKS WITH YOUR DAPP <i>]</i></p>
+              <h3>A standard Stellar wallet.</h3>
+              <p>Lifeboat speaks <b>SEP-43</b>, the interface Stellar Wallets Kit uses, and signs for any stellar-sdk contract client. The payment button here uses an unmodified generated client for the XLM token.</p>
+<pre><code>// any stellar-sdk contract client
+const tx = await xlm.transfer(
+  { from: lifeboat, to: shop, amount });
+await tx.signAuthEntries({
+  address: lifeboat,
+  authorizeEntry: wallet.authorizeEntry });
+await sponsor.submit(op(tx));</code></pre>
+            </article>
+            <article>
+              <p class="bracket small"><i>[</i> SPONSOR GUARDRAILS <i>]</i></p>
+              <ul class="ticks">
+                <li>Pays only for the factory's sign-up or for calls signed by a real Lifeboat, checked by on-chain code hash.</li>
+                <li>Never signs anything itself, so nobody can spend its XLM.</li>
+                <li>Fee caps, per-account daily limits and a sign-up rate limit.</li>
+                <li>Self-host it: <code>npm run sponsor</code>.</li>
+              </ul>
+            </article>
+          </div>
         </div>
       </section>
 

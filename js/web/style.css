@@ -346,3 +346,38 @@ dialog.cardmodal::backdrop { background: #10121c99; backdrop-filter: blur(4px); 
 .mini li.accepted b { color: var(--ok); }
 .mini li.rejected b { color: var(--accent); }
 .mini li a { font: 12px var(--mono); }
+
+/* ---------------------------------------------------------------- sign up free */
+.free { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 1000px) { .free { grid-template-columns: minmax(0, 1fr); } }
+.phone { background: #fff; border: 1.5px solid var(--line); border-radius: 28px; padding: 24px; display: grid; gap: 18px; }
+.flow { display: grid; grid-template-columns: auto minmax(30px, 1fr) auto minmax(30px, 1fr) auto; align-items: center; gap: 6px; }
+.node { display: grid; justify-items: center; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--soft); transition: border-color .3s, background .3s, transform .3s; }
+.node b { font: 600 15px var(--display); }
+.node span { font: 11px var(--mono); color: var(--muted); }
+.node.lit { border-color: var(--accent); background: #fff0f7; transform: translateY(-2px); }
+.wire { width: 100%; height: 20px; overflow: visible; }
+.wire path { stroke: var(--line); stroke-width: 2; stroke-dasharray: 6 6; fill: none; }
+.wire.live path { stroke: var(--accent); animation: march .6s linear infinite; }
+@keyframes march { to { stroke-dashoffset: -12; } }
+.addr { display: grid; gap: 4px; }
+.addr span, .meters span { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.addr code { font: 13px var(--mono); word-break: break-all; padding: 10px 12px; border-radius: 12px; background: var(--soft); transition: background .4s; }
+.addr code.ghost { background: repeating-linear-gradient(135deg, #fff0f7 0 8px, #fff 8px 16px); }
+.addr code.real { background: #e6f7ef; }
+.meters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.meters div { display: grid; gap: 2px; padding: 12px; border: 1.5px solid var(--line); border-radius: 16px; }
+.meters b { font: 600 22px var(--display); letter-spacing: -.02em; }
+.meters b.zero { color: var(--ok); }
+.meters b.bump { animation: bump .5s ease-out; }
+@keyframes bump { 40% { transform: scale(1.12); color: var(--accent); } }
+.free-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.free-side { display: grid; gap: 18px; }
+.free-side article { background: var(--soft); border-radius: 24px; padding: 22px; display: grid; gap: 10px; }
+.free-side h3 { font: 600 22px/1.1 var(--display); margin: 0; }
+.free-side p { margin: 0; color: #4a4e60; }
+.free-side pre { margin: 0; background: #10121c; color: #f3f1f8; border-radius: 16px; padding: 14px; overflow-x: auto; font: 12px/1.5 var(--mono); }
+.ticks { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.ticks li { padding-left: 26px; position: relative; color: #4a4e60; }
+.ticks li::before { content: ""; position: absolute; left: 4px; top: 6px; width: 10px; height: 6px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); }
+@media (prefers-reduced-motion: reduce) { .wire.live path, .meters b.bump { animation: none; } }

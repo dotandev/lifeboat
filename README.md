@@ -16,6 +16,11 @@ cannonballs bounce off its shield.*
 
 ### What's new in the app
 
+- **Sign up free, with Face ID.** Open a Lifeboat with only a passkey: no XLM, no exchange, no
+  Stellar account. A fee sponsor pays every fee and can't touch your money. Your address is fixed
+  by your keys, so friends can pay you *before* your account exists. (`npm run gasless`)
+- **A standard Stellar wallet.** Lifeboat speaks SEP-43 (the Stellar Wallets Kit interface) and
+  signs for any stellar-sdk generated contract client, so existing dapps work with it unchanged.
 - **Your real passkey.** Pick "My real passkey" and the drill makes a Face ID / Touch ID / Windows
   Hello passkey, deploys a Lifeboat around it, and pays with it on testnet. Real WebAuthn, verified
   on-chain with `secp256r1_verify`.
@@ -89,6 +94,9 @@ npm run web            # web app at http://localhost:5173 (animated drill, real 
 npm run costs          # deploys Lifeboats and measures what every signing method costs
 npm run family         # real-life drill: family recovers a lost card, then an heir inherits
 npm run watch          # watchtower: alarm (and webhook via WATCH_WEBHOOK_URL) when a canary falls
+npm run gasless        # sign up and pay with zero XLM: sponsored fees, SEP-43 wallet, abuse attempts
+npm run sponsor        # self-hosted fee sponsor on http://localhost:8787 (VITE_SPONSOR_URL for the web app)
+npm test               # offline unit tests: sponsor policy, address prediction, SEP-43 wallet
 npm run verify-canary  # re-derive the official canary keys and check them against chain
 npm run typecheck
 ```
@@ -98,8 +106,8 @@ There are no environment variables and no secrets. Every account the demo uses i
 Contracts:
 
 ```bash
-cargo test                 # 44 tests: canary forgery/front-running, every mode, Q-day lockdown, passkeys, spending caps, family recovery, inheritance, attacks
-stellar contract build     # builds target/wasm32v1-none/release/{lifeboat,canary}.wasm
+stellar contract build     # builds target/wasm32v1-none/release/{lifeboat,canary,lifeboat_factory}.wasm (the factory tests need it)
+cargo test                 # 50 tests: canary forgery/front-running, every mode, Q-day lockdown, passkeys, spending caps, family recovery, inheritance, factory, attacks
 cd js && npm run deploy    # (optional) deploy fresh official canaries, rewrites deployments/testnet.json
 ```
 
@@ -111,6 +119,8 @@ cd js && npm run deploy    # (optional) deploy fresh official canaries, rewrites
 | Canary wasm hash | `800ff4a130eba96e954d842713e5c9e20e9fae1a21307d0090740ad43a7a87dd` |
 | Official Ed25519 canary | [`CB53LLEO5MU6MRADTKZSZ27XZXRZ77OHSQRCLNW4BHQVILYLYRAAGJVW`](https://stellar.expert/explorer/testnet/contract/CB53LLEO5MU6MRADTKZSZ27XZXRZ77OHSQRCLNW4BHQVILYLYRAAGJVW) |
 | Official P-256 canary | [`CDZHJSFX5OPJGOWD5DFQTCNGYSZDJ4OWJTTHFIAIRCARHFRVJRFEE3HL`](https://stellar.expert/explorer/testnet/contract/CDZHJSFX5OPJGOWD5DFQTCNGYSZDJ4OWJTTHFIAIRCARHFRVJRFEE3HL) |
+| Account factory (gasless sign-up) | [`CAPAS7PBAUMSGSLL5ZB2OQPAYTSKXIPLPDT2CFMES62LREOLKN2KARLW`](https://stellar.expert/explorer/testnet/contract/CAPAS7PBAUMSGSLL5ZB2OQPAYTSKXIPLPDT2CFMES62LREOLKN2KARLW) |
+| Factory wasm hash | `70fc064fc672b8984420c369c87c40a76dfa0aae3c75fb74087584584cdf238b` |
 
 Two recorded drill runs: [`deployments/last-demo.json`](deployments/last-demo.json) (Ed25519 everyday key, Lifeboat [`CCORIZ4X…`](https://stellar.expert/explorer/testnet/contract/CCORIZ4X3EHOOWSNWDEO2QHKQEBMVSSSEPKHLKFV4OHNRGS43VE2DKSU)) and [`deployments/last-demo-passkey.json`](deployments/last-demo-passkey.json) (passkey everyday key, Lifeboat [`CBD6X6AH…`](https://stellar.expert/explorer/testnet/contract/CBD6X6AHOL5HWA5MMUUPLZFOABBY526IE2MRKFMGJXQKHSJJBHXXUG5S), P-256 drill canary). Setup also sets a 20 XLM/day classical cap, signed with ML-DSA.
 
@@ -139,6 +149,18 @@ Real-life drill ([`deployments/last-family.json`](deployments/last-family.json),
 | Alice has been silent long enough: her daughter inherits the account with her own keys | ✔ accepted | [06a76b9d…](https://stellar.expert/explorer/testnet/tx/06a76b9df2ae45b5422cca47a8364a82e99d31ae08edc94eeb8665a6c91e8a25) |
 | The daughter pays the shop 5 XLM with her own key | ✔ accepted | [4616b874…](https://stellar.expert/explorer/testnet/tx/4616b874af1c9fe27ffcb76e1cec7679fe36b2fdd66f5d845d8ee1a3f97ed1f8) |
 
+Gasless drill ([`deployments/last-gasless.json`](deployments/last-gasless.json), Lifeboat [`CAQNSUL3…`](https://stellar.expert/explorer/testnet/contract/CAQNSUL3RBOQQKEHV5D5SN7SB7EMJNETZUARU4HN2CSHIC4427MFSLMC), run against `npm run sponsor`). Ada has a software passkey and no XLM at all:
+
+| Step | Result | Tx |
+|---|---|---|
+| Ada's address is known before her account exists | ✔ accepted | – |
+| A friend sends Ada 25 XLM before her account even exists | ✔ accepted | [e131b9f6…](https://stellar.expert/explorer/testnet/tx/e131b9f6982c0c3068a5cec97cd39f5da0c7185877545c8cfc3334166086a44a) |
+| The sponsor creates Ada's Lifeboat and pays the fee | ✔ accepted | [9df45434…](https://stellar.expert/explorer/testnet/tx/9df45434cd28a7fe61efb3dca09084b8b2b82f34d63338ec7ce8d09d437481ee) |
+| Ada pays a shop 5 XLM from a standard stellar-sdk dapp, sponsor pays the fee | ✔ accepted | [20209a63…](https://stellar.expert/explorer/testnet/tx/20209a63709e8e2885b163b0b27d6f74120ea4cf9e55f855a97b77a77b5df065) |
+| Ada pays 2 XLM through the SEP-43 wallet interface (signTransaction, submit) | ✔ accepted | [ed9a774c…](https://stellar.expert/explorer/testnet/tx/ed9a774ca76d14f138f263140e6bacf89e7d031961e1a638bd07b4816c936d0c) |
+| An attacker asks the sponsor to send its own XLM to them | ✘ refused by the sponsor | – |
+| A plain account tries to get its fees paid by the sponsor | ✘ refused by the sponsor | – |
+
 The attacker's transactions are submitted on purpose so the **contract** rejects them on-chain, where anyone can check. They don't just fail quietly in simulation. To do that, the demo borrows the resource footprint from a dry run.
 
 ## What it costs
@@ -152,6 +174,8 @@ Measured on testnet with `npm run costs`, which deploys real Lifeboats and simul
 | ML-DSA-65 | 0.0024 XLM | 4.8 M | 4.3 KB |
 | Ed25519 + ML-DSA-65 (Hybrid) | 0.0024 XLM | 5.6 M | 4.4 KB |
 | Passkey + ML-DSA-65 (Hybrid) | 0.0025 XLM | 8.1 M | 4.7 KB |
+
+Gasless sign-up costs the sponsor about **1.79 XLM** in all, for sign-up plus two payments, almost all of it storage rent: a new account prepays 120 days for its ~2.4 KB of state (the 1,952-byte ML-DSA key is most of it). Each sponsored payment after that costs it about 0.002 XLM. The owner pays nothing.
 
 Post-quantum security on Stellar costs a fraction of a cent per payment. Each authorization also reads every watched canary (one cheap cross-contract call each).
 
@@ -170,6 +194,7 @@ Post-quantum security on Stellar costs a fraction of a cent per payment. Each au
 - **Malicious canaries.** A canary is only as honest as its key. Anyone can deploy a canary whose key they know and trip it to grief accounts that watch it. The worst case is forced PQ-only mode, not theft. Watch only canaries whose key you have re-derived (`npm run verify-canary`).
 - **Unreadable canaries.** If a canary contract is archived or broken, the read fails and is treated as "not tripped", so a broken canary can't freeze accounts. Keep canary TTLs extended (anyone can), or use `Hybrid`.
 - **Lattice risk.** If ML-DSA itself is weakened, the owner rotates the PQ key with `rotate_pq_key`. A hash-based (SLH-DSA) signer is the natural next step once Soroban exposes it.
+- **Fee sponsor.** A sponsor only carries auth entries the owner already signed, so it can refuse service but never move money or change keys; the owner can switch sponsor or pay their own fees at any time. The sponsor protects its own wallet: it never authorizes anything itself, pays only for the factory's `create` or calls signed by accounts running the Lifeboat code hash, and enforces fee caps and rate limits. A sign-up flood still costs it rent, which is why sign-ups are rate-limited.
 - **Fee payer.** Transactions are submitted by an ordinary G-account that only pays fees and holds none of the Lifeboat's funds. After Q-day a compromised fee payer can waste a few stroops, not move Lifeboat money.
 - **Classic G-accounts** can't use a contract signer until Stage 2 of SDF's plan. Today, protection means moving funds into a Lifeboat. Lifeboat is designed so Stage 2 can reuse the same canaries as a trigger.
 
@@ -184,9 +209,13 @@ Post-quantum security on Stellar costs a fraction of a cent per payment. Each au
 ```
 contracts/canary      Quantum Canary contract + tests (forgery, front-running, P-256)
 contracts/lifeboat    Lifeboat custom account + tests (modes, Q-day lockdown, attacks)
+contracts/factory     Account factory: address bound to the keys, so anyone can pay for sign-up
 js/src                TypeScript SDK: keys (Ed25519 / passkey + ML-DSA-65, 24-word backup), auth signing, canaries, deploy
 js/src/passkey.ts     WebAuthn: real browser passkeys and a software authenticator for the CLI
 js/src/drill.ts       The Q-Day drill scenario, shared by the CLI demo and the web app
+js/src/sponsor.ts     Fee sponsor (relayer): policy, rate limits, in-process or HTTP (sponsor-server.ts)
+js/src/wallet.ts      SEP-43 wallet interface + authorizeEntry for stellar-sdk contract clients
+js/src/gasless.ts     The gasless sign-up scenario, shared by `npm run gasless` and the web app
 js/web                Web app (Vite): animated sea (scene.ts), drill, Lifeboat card, mainnet exposure scanner
 deployments           Testnet contract IDs, wasm hashes, last recorded demo run
 ```
@@ -194,6 +223,8 @@ deployments           Testnet contract IDs, wasm hashes, last recorded demo run
 ## Roadmap
 
 1. Ship Lifeboat's rules as a policy/signer module for OpenZeppelin Smart Accounts, so any smart wallet can add the tripwire.
+1. Run the sponsor behind OpenZeppelin Relayer, and let owners repay fees in USDC through its FeeForwarder.
+1. SEP-45 web auth, so a Lifeboat can sign in to anchors (deposits and withdrawals) directly.
 2. A community-funded mainnet canary with a public bounty dashboard.
 3. An SLH-DSA (hash-based) signer and canary to hedge lattice risk.
 4. Propose the canary as an input to Stage 3's activation discussion: an objective, on-chain "Q-day happened" signal.

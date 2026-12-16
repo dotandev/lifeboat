@@ -30,11 +30,14 @@ Each step prints a `stellar.expert` link. Results are written to `deployments/la
 | `npm run costs` | `js/` | Measures fee / instructions / size for every signing method on testnet |
 | `npm run family` | `js/` | Real-life drill: 2-of-3 guardians recover a lost PQ key, heir inherits after inactivity (~2 min) |
 | `npm run watch` | `js/` | Watchtower: polls canaries/Lifeboats, `--once` for CI, `WATCH_WEBHOOK_URL` for alerts |
+| `npm run gasless` | `js/` | Gasless drill: sign up and pay with zero XLM via a sponsor; SEP-43 wallet; sponsor abuse refused |
+| `npm run sponsor` | `js/` | Fee sponsor HTTP service on :8787 (`SPONSOR_URL=… npm run gasless`, `VITE_SPONSOR_URL=… npm run web`) |
+| `npm test` | `js/` | Offline unit tests (sponsor policy, address prediction, SEP-43) |
 | `npm run web` | `js/` | Web app on http://localhost:5173 |
 | `npm run verify-canary` | `js/` | Re-derives canary keys from their seeds and compares with chain |
 | `npm run typecheck` | `js/` | TypeScript, SDK + web |
-| `cargo test` | repo root | 44 contract tests |
-| `stellar contract build` | repo root | Wasm build (needs stellar CLI ≥ 30) |
+| `stellar contract build` | repo root | Wasm build (needs stellar CLI ≥ 30); run before `cargo test` |
+| `cargo test` | repo root | 50 contract tests (factory tests deploy the built Lifeboat wasm) |
 | `npm run deploy` | `js/` | Deploy new official canaries (rewrites `deployments/testnet.json`) |
 
 ## Environment
@@ -51,5 +54,8 @@ Each step prints a `stellar.expert` link. Results are written to `deployments/la
 - `js/src/passkey.ts`: WebAuthn assertions (browser passkeys and a software authenticator).
 - `js/src/network.ts`: simulate → sign auth → re-simulate → submit, and on-chain rejection capture.
 - `js/src/drill.ts`: the scenario used by both the CLI and the web app.
+- `contracts/factory/src/lib.rs`: key-bound account addresses for gasless sign-up.
+- `js/src/sponsor.ts`: what the fee sponsor will and won't pay for (`inspectOperation`, `checkSponsorable`).
+- `js/src/wallet.ts`: SEP-43 wallet adapter.
 - `js/src/family.ts`: the real-life scenario (guardians, heir), shared by `npm run family` and the web app.
 - `js/web/scene.ts`: the animated sea that acts out each step.
