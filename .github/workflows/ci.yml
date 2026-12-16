@@ -13,7 +13,15 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+          targets: wasm32v1-none
       - uses: Swatinem/rust-cache@v2
+      - name: Install stellar CLI
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz | tar xz -C "$HOME/.local/bin" stellar
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      # The factory's tests deploy the real Lifeboat wasm.
+      - run: stellar contract build
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
@@ -32,4 +40,5 @@ jobs:
           cache-dependency-path: js/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      - run: npm test
       - run: npm run web:build
