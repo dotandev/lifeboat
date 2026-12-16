@@ -3,109 +3,161 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Lifeboat · Quantum tripwire for Stellar accounts</title>
+    <title>Lifeboat · quantum-ready Stellar accounts</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛟</text></svg>" />
     <link rel="stylesheet" href="./style.css" />
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" />
   </head>
   <body>
-    <header class="hero">
-      <div class="wrap">
-        <p class="eyebrow">Stellar · Soroban · ML-DSA-65 (FIPS 204) · passkeys</p>
-        <h1><span class="buoy">🛟</span> Lifeboat</h1>
-        <p class="lede">
-          A Stellar account you use with your normal key or your <strong>Face ID passkey</strong> today,
-          that <strong>switches itself to post-quantum signatures</strong> the moment anyone, anywhere,
-          proves they can forge Ed25519 or P-256.
-        </p>
-        <div id="scene" class="scene"></div>
-        <p class="sub" style="margin-top:12px"><button id="play-story">▶ Watch the 30-second story</button> <span class="muted">animation only; the drill below does it for real on testnet</span></p>
-        <ol class="how">
-          <li><b>Two keys.</b> An everyday Ed25519 key or passkey, plus a post-quantum ML-DSA-65 key verified on-chain.</li>
-          <li><b>Canaries.</b> Public bounties locked to keys nobody knows. Only a real break can claim one.</li>
-          <li><b>Tripwire.</b> When a canary falls, every Lifeboat watching it stops trusting classical keys. For good.</li>
-        </ol>
+    <div class="haze" aria-hidden="true"></div>
+    <nav class="nav">
+      <a class="brand" href="#top" aria-label="Lifeboat home">
+        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="9.4 9.4" stroke-dashoffset="4.7"/><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="16" cy="16" r="9.5" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+        <span>lifeboat</span>
+      </a>
+      <div class="links">
+        <a href="#drill">Drill</a>
+        <a href="#canaries-sec">Canaries</a>
+        <a href="#exposure">Exposure</a>
+        <a href="#honest">What's real</a>
       </div>
+      <a class="gh" href="https://github.com/dotandev/lifeboat" target="_blank" rel="noreferrer" aria-label="Source on GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </nav>
+
+    <header class="hero" id="top">
+      <p class="eyebrow">Post-quantum smart accounts on Stellar</p>
+      <h1>Your keys, quantum&#8209;proof<br />the moment it matters.</h1>
+      <p class="lede">
+        Lifeboat is a Stellar account you use with your normal key or your Face ID passkey today.
+        The moment anyone proves they can forge Ed25519 or P-256, it switches itself to
+        post-quantum ML-DSA signatures. For good.
+      </p>
+      <div class="ctas">
+        <a class="cta solid" href="#drill">Run the Q-Day drill <i>→</i></a>
+        <button class="cta" id="play-story">Watch the story <i>▶</i></button>
+        <a class="cta" href="https://github.com/dotandev/lifeboat" target="_blank" rel="noreferrer">Read the code <i>→</i></a>
+      </div>
+      <div id="scene" class="scene"></div>
     </header>
 
-    <main class="wrap">
-      <section class="reveal">
-        <h2>Run the Q-Day drill <span class="live">real testnet transactions</span></h2>
+    <section class="numbers reveal">
+      <div><b>2</b><span>keys: everyday Ed25519 or passkey, plus ML-DSA-65</span></div>
+      <div><b>1</b><span>public tripwire: a bounty only a quantum break can claim</span></div>
+      <div><b>0</b><span>ways for a stolen classical key to lock you out</span></div>
+    </section>
+
+    <main>
+      <section class="band reveal" id="how">
+        <p class="bracket"><i>[</i> HOW IT WORKS <i>]</i></p>
+        <h2>Cheap today. Safe on Q&#8209;Day.</h2>
+        <div class="three">
+          <article>
+            <svg viewBox="0 0 120 80" class="art" aria-hidden="true"><rect x="10" y="22" width="44" height="34" rx="6"/><path d="M20 22v-8a12 12 0 0 1 24 0v8"/><rect x="66" y="22" width="44" height="34" rx="6" class="pk"/><path d="M76 22v-8a12 12 0 0 1 24 0v8" class="pk"/></svg>
+            <h3>Two keys</h3>
+            <p>Pay with Ed25519 or a passkey, as you do now. A post-quantum ML-DSA-65 key waits alongside, verified on-chain by Protocol 30.</p>
+          </article>
+          <article>
+            <svg viewBox="0 0 120 80" class="art" aria-hidden="true"><path d="M40 70 Q60 10 80 70 Z"/><path d="M48 70V40M56 70V30M64 70V30M72 70V40" class="thin"/><ellipse cx="60" cy="52" rx="8" ry="7" class="pk"/></svg>
+            <h3>Quantum canaries</h3>
+            <p>Bounties locked to keys nobody knows, made by hashing a public sentence onto the curve. Only a real break can claim one.</p>
+          </article>
+          <article>
+            <svg viewBox="0 0 120 80" class="art" aria-hidden="true"><path d="M10 60 q 15 -10 30 0 t 30 0 t 30 0"/><path d="M60 54 L 92 54 L 84 66 L 68 66 Z" class="pk"/><path d="M76 54V24 L 96 50 H 76" class="pk"/></svg>
+            <h3>Automatic lockdown</h3>
+            <p>When a canary falls, every Lifeboat watching it stops trusting classical keys, and nobody can switch it back.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="band reveal" id="drill">
+        <p class="bracket"><i>[</i> Q-DAY DRILL <i>]</i></p>
+        <h2>Stage Q-Day yourself.</h2>
         <p class="sub">
-          Alice gets a fresh Lifeboat that watches the two official canaries below plus a <em>drill</em>
-          canary whose key this page knows, so you can stage Q-Day yourself. Every step is signed in your
-          browser and sent to Stellar testnet. Watch the sea above.
+          Real transactions on Stellar testnet, signed in your browser. Alice gets a fresh Lifeboat
+          that watches the official canaries plus a <em>drill</em> canary whose key this page knows.
+          Each step plays out in the scene above.
         </p>
 
         <div class="picker" id="picker">
-          <label><input type="radio" name="everyday" value="Ed25519" checked /> Ed25519 key <small>(classic Stellar)</small></label>
-          <label id="pk-label"><input type="radio" name="everyday" value="Passkey" /> My real passkey <small>(Face ID / Touch ID / Windows Hello)</small></label>
+          <label><input type="radio" name="everyday" value="Ed25519" checked /> Ed25519 key</label>
+          <label id="pk-label"><input type="radio" name="everyday" value="Passkey" /> My real passkey <small>Face ID, Touch ID, Windows Hello</small></label>
         </div>
 
         <div class="drill">
-          <div class="steps">
-            <button data-step="setup">0 · Give Alice a Lifeboat</button>
-            <button data-step="payWithClassicKey" disabled>1 · Alice pays with her <span class="kname">Ed25519 key</span></button>
-            <button data-step="attackerSwapsQuantumKey" disabled>2 · Thief tries to swap her PQ key</button>
-            <button data-step="qDay" class="danger" disabled>3 · Q-Day: crack the canary</button>
-            <button data-step="attackerDrains" disabled>4 · Attacker drains with a forged <span class="kname">Ed25519 key</span></button>
-            <button data-step="payWithQuantumKey" disabled>5 · Alice restores her PQ key from paper and pays</button>
-            <button data-step="tryDowngrade" disabled>6 · Try to undo the lockdown</button>
-            <button id="show-card" disabled>🛟 Alice's Lifeboat card (print it)</button>
-          </div>
+          <ol class="steps">
+            <li><button data-step="setup"><em>00</em><span>Give Alice a Lifeboat</span></button></li>
+            <li><button data-step="payWithClassicKey" disabled><em>01</em><span>Alice pays with her <span class="kname">Ed25519 key</span></span></button></li>
+            <li><button data-step="attackerSwapsQuantumKey" disabled><em>02</em><span>A thief tries to swap her PQ key</span></button></li>
+            <li><button data-step="qDay" class="danger" disabled><em>03</em><span>Q-Day: crack the canary</span></button></li>
+            <li><button data-step="attackerDrains" disabled><em>04</em><span>Attacker drains with a forged <span class="kname">Ed25519 key</span></span></button></li>
+            <li><button data-step="payWithQuantumKey" disabled><em>05</em><span>Alice restores her PQ key from paper and pays</span></button></li>
+            <li><button data-step="tryDowngrade" disabled><em>06</em><span>Try to undo the lockdown</span></button></li>
+            <li><button id="show-card" class="ghost" disabled><em>✎</em><span>Print Alice's Lifeboat card</span></button></li>
+          </ol>
 
-          <div class="account card" id="account">
-            <div class="row"><span>Account</span><span id="acct-id" class="mono">not deployed</span></div>
+          <aside class="account" id="account">
+            <p class="bracket small"><i>[</i> ALICE'S ACCOUNT <i>]</i></p>
+            <div class="row"><span>Contract</span><span id="acct-id" class="mono">not deployed</span></div>
             <div class="row"><span>Everyday key</span><span id="acct-key">–</span></div>
             <div class="row"><span>Mode</span><span id="acct-mode" class="pill">–</span></div>
             <div class="row"><span>Balance</span><span id="acct-balance" class="big">–</span></div>
             <div class="row"><span>Lockdown</span><span id="acct-lock">–</span></div>
-          </div>
+          </aside>
         </div>
 
         <ol id="timeline" class="timeline"></ol>
       </section>
 
-      <section class="reveal">
-        <h2>Quantum canaries <span class="live">live on testnet</span></h2>
+      <section class="band reveal" id="canaries-sec">
+        <p class="bracket"><i>[</i> CANARIES <i>]</i></p>
+        <h2>Live on testnet. Verified in your browser.</h2>
         <p class="sub">
-          Each key below is the hash of a public sentence, mapped onto the curve (RFC 9380). Your
-          browser re-derives it now and checks it matches the key stored on-chain.
+          Each key is the hash of a public sentence, mapped onto the curve with RFC 9380. Your
+          browser re-derives it right now and checks it matches the key stored on-chain.
         </p>
         <div id="canaries" class="grid"><div class="card muted">Loading canaries…</div></div>
       </section>
 
-      <section class="reveal">
-        <h2>Is your account quantum-exposed?</h2>
+      <section class="band reveal" id="exposure">
+        <p class="bracket"><i>[</i> EXPOSURE <i>]</i></p>
+        <h2>Is your account quantum&#8209;exposed?</h2>
         <p class="sub">
-          On Stellar, an account's address <em>is</em> its Ed25519 public key, so every key has been
-          public since the day the account was made. A quantum attacker doesn't need to wait for you to
-          sign anything. Paste any <b>mainnet</b> address to see what is guarded only by classical keys.
+          On Stellar, an address <em>is</em> its Ed25519 public key, so every key has been public
+          since the day its account was made. Paste any <b>mainnet</b> address to see what sits behind
+          classical keys.
         </p>
         <div class="scan">
-          <input id="scan-input" placeholder="G… (mainnet account)" spellcheck="false" autocomplete="off" />
-          <button id="scan-btn">Scan</button>
-          <button id="scan-random">Try a random active account</button>
+          <input id="scan-input" placeholder="G… mainnet account" spellcheck="false" autocomplete="off" />
+          <button id="scan-btn" class="cta solid">Scan <i>→</i></button>
+          <button id="scan-random" class="cta">Random active account <i>↻</i></button>
         </div>
         <div id="scan-report" class="report"></div>
         <div class="stat" id="netstat"></div>
       </section>
 
-      <section class="honest reveal">
-        <h2>What's real, what's simulated</h2>
-        <ul>
-          <li><b>Real:</b> contracts, ML-DSA-65, Ed25519 and passkey (WebAuthn) verification, every transaction and rejection above (click any link).</li>
-          <li><b>Real:</b> the official canaries. Nobody, including us, holds their private keys.</li>
-          <li><b>Real:</b> the 24-word Lifeboat card. Step 5 rebuilds the ML-DSA key from those words before signing.</li>
-          <li><b>Simulated:</b> the "quantum attacker". The drill canary uses a key this page generated, and the attacker is handed Alice's everyday key, which is what Shor's algorithm would give them. A real passkey can't be copied, so in passkey mode your authenticator stands in for the attacker's forgery and you'll be asked to confirm it.</li>
-        </ul>
+      <section class="band reveal" id="honest">
+        <p class="bracket"><i>[</i> WHAT'S REAL <i>]</i></p>
+        <h2>Nothing faked except the quantum computer.</h2>
+        <div class="road">
+          <div><h4>Real</h4><p>Both contracts, and on-chain Ed25519, passkey (WebAuthn) and ML-DSA-65 verification. Every transaction and rejection links to stellar.expert.</p></div>
+          <div><h4>Real</h4><p>The official canaries. Nobody, including us, holds their private keys.</p></div>
+          <div><h4>Real</h4><p>The 24-word Lifeboat card. Step 05 rebuilds the ML-DSA key from those words before it signs.</p></div>
+          <div class="sim"><h4>Simulated</h4><p>The quantum attacker. The drill canary's key was made by this page, and the attacker is handed Alice's everyday key, which is exactly what Shor's algorithm would give them. A real passkey can't be copied, so in passkey mode your own authenticator stands in for the forgery, and it asks you to confirm.</p></div>
+        </div>
       </section>
     </main>
 
     <dialog id="card" class="cardmodal"><div class="paper" id="paper"></div></dialog>
 
-    <footer class="wrap">
-      Built for Stellar Hacks: Full Orbit · MIT ·
-      <a href="https://github.com/dotandev/lifeboat">source</a>
+    <footer>
+      <p class="big-foot">Quantum-ready Stellar accounts. Today.</p>
+      <div class="foot-row">
+        <span>Built for Stellar Hacks: Full Orbit · MIT</span>
+        <a href="https://github.com/dotandev/lifeboat">Source on GitHub →</a>
+      </div>
     </footer>
     <script type="module" src="./main.ts"></script>
   </body>

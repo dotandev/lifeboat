@@ -27,7 +27,7 @@ scene.reset("Ed25519");
 const caption = document.createElement("div");
 caption.className = "scene-caption";
 caption.textContent = "Alice's account sails on. The canary sings: nobody can forge Ed25519 or P-256 yet.";
-$("#scene").append(caption);
+$("#scene").after(caption);
 const say = (t: string) => {
   caption.style.opacity = "0";
   setTimeout(() => {
@@ -50,13 +50,13 @@ function canaryCard(s: CanaryStatus, verified: boolean): string {
   const bounty = s.bounty.map((b) => xlm(b.amount)).join(" + ") || "–";
   return `
     <div class="card">
-      <h3>${name} <span class="pill ${s.tripped ? "dead" : "alive"}">${s.tripped ? "FALLEN" : "🐤 alive"}</span></h3>
+      <h3>${name} <span class="pill ${s.tripped ? "dead" : "alive"}">${s.tripped ? "fallen" : "alive"}</span></h3>
       <dl class="kv">
         <dt>Guards</dt><dd>${guards}</dd>
         <dt>Bounty</dt><dd><b>${bounty}</b> to whoever forges a signature</dd>
         <dt>Seed</dt><dd class="mono">"${esc(s.seed)}"</dd>
         <dt>Key</dt><dd class="mono">${s.publicKeyHex.slice(0, 40)}…</dd>
-        <dt>Check</dt><dd>${verified ? "✅ re-derived in your browser: nobody knows the private key" : "❌ key does not match seed"}</dd>
+        <dt>Check</dt><dd>${verified ? "Re-derived in your browser: nobody knows the private key" : "Key does not match seed"}</dd>
         <dt>Contract</dt><dd><a class="mono" href="${contractUrl(s.id)}" target="_blank" rel="noreferrer">${short(s.id)}</a></dd>
       </dl>
     </div>`;
@@ -93,11 +93,11 @@ async function passkeySigner(): Promise<ClassicSigner> {
     stored = JSON.parse(saved) as StoredPasskey;
     note("Using the Lifeboat passkey you made on this device earlier.");
   } else {
-    note("👆 Create a passkey for Alice (your device will ask for Face ID, Touch ID or PIN)…", "prompt");
+    note("Create a passkey for Alice (your device will ask for Face ID, Touch ID or PIN)…", "prompt");
     stored = await createBrowserPasskey("Alice (Lifeboat demo)");
     localStorage.setItem("lifeboat-passkey", JSON.stringify(stored));
   }
-  return browserPasskey(stored, () => note("👆 Confirm with your passkey…", "prompt"));
+  return browserPasskey(stored, () => note("Confirm with your passkey…", "prompt"));
 }
 
 // ------------------------------------------------------------------ drill
@@ -118,12 +118,12 @@ function note(text: string, cls = "progress") {
 function result(r: StepResult) {
   const li = document.createElement("li");
   li.className = r.outcome;
-  const verdict = r.outcome === "accepted" ? "✔ accepted" : r.tx ? "✘ rejected on-chain" : "✘ rejected";
+  const verdict = r.outcome === "accepted" ? "Accepted" : r.tx ? "Rejected on-chain" : "Rejected";
   li.innerHTML = `
     <span class="verdict">${verdict}</span>${esc(r.step)}
     ${r.reason ? `<div class="reason">contract said: <b>${esc(r.reason)}</b></div>` : ""}
     ${r.url ? `<div class="reason"><a class="mono" href="${r.url}" target="_blank" rel="noreferrer">${short(r.tx!)} on stellar.expert</a></div>` : ""}
-    ${r.expected ? "" : `<div class="reason" style="color:var(--bad)">⚠ unexpected outcome</div>`}`;
+    ${r.expected ? "" : `<div class="reason" style="color:var(--bad)">Unexpected outcome</div>`}`;
   timeline.append(li);
   li.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
@@ -138,7 +138,7 @@ async function refreshAccount() {
   mode.textContent = pq ? "post-quantum only" : Mode[s.effectiveMode];
   mode.className = `pill ${pq ? "pq" : "classic"}`;
   $("#acct-balance").textContent = xlm(s.balance);
-  $("#acct-lock").textContent = s.lockdown ? (s.lockdown.startsWith("Canary") ? "🐤 canary fell" : "owner") : "none";
+  $("#acct-lock").textContent = s.lockdown ? (s.lockdown.startsWith("Canary") ? "canary fell" : "owner") : "none";
   $("#account").classList.toggle("locked", pq);
 }
 
@@ -182,7 +182,7 @@ const actions: Record<StepName, () => Promise<StepResult>> = {
   },
   async attackerSwapsQuantumKey() {
     say("A thief with Alice's classical key tries to replace her post-quantum key…");
-    if (drill!.passkeyMode) note("👆 Your passkey now plays the thief's forged signature.", "prompt");
+    if (drill!.passkeyMode) note("Your passkey now plays the thief's forged signature. Confirm it.", "prompt");
     const r = await drill!.attackerSwapsQuantumKey();
     await scene.attack(r.reason ?? "rejected", r.outcome === "accepted");
     say("Bounced. Changing keys always needs the ML-DSA key.");
@@ -192,7 +192,7 @@ const actions: Record<StepName, () => Promise<StepResult>> = {
     say("Q-Day. Someone builds a machine that forges classical signatures…");
     const r = await drill!.qDay();
     if (r.outcome === "accepted") {
-      note("🐤 The canary has fallen. Every Lifeboat watching it now refuses classical signatures.", "warn");
+      note("The canary has fallen. Every Lifeboat watching it now refuses classical signatures.", "warn");
       await scene.qDay();
       say("The canary fell. The Lifeboat cut loose and reached the post-quantum harbour.");
     }
@@ -200,7 +200,7 @@ const actions: Record<StepName, () => Promise<StepResult>> = {
   },
   async attackerDrains() {
     say("The pirate goes for Alice's money with a forged classical signature…");
-    if (drill!.passkeyMode) note("👆 Your passkey now plays the attacker's forged signature.", "prompt");
+    if (drill!.passkeyMode) note("Your passkey now plays the attacker's forged signature. Confirm it.", "prompt");
     const r = await drill!.attackerDrains();
     await scene.attack(r.reason ?? "rejected", r.outcome === "accepted");
     say("Nothing moves. After Q-Day only ML-DSA signatures count.");
@@ -210,7 +210,7 @@ const actions: Record<StepName, () => Promise<StepResult>> = {
     say("Alice takes her Lifeboat card out of the drawer…");
     const restored = await quantumKeyFromPhrase(words);
     const same = toHex(restored.publicKey) === toHex(drill!.alice.pq.publicKey);
-    note(same ? "📜 Rebuilt Alice's ML-DSA-65 key from the 24 words on her Lifeboat card: it matches." : "❌ restored key does not match", same ? "progress" : "rejected");
+    note(same ? "Rebuilt Alice's ML-DSA-65 key from the 24 words on her Lifeboat card: it matches." : "Restored key does not match", same ? "progress" : "rejected");
     drill!.alice.pq = restored; // sign with the key rebuilt from paper
     const r = await drill!.payWithQuantumKey();
     if (r.outcome === "accepted") await scene.pay(5, true);
@@ -298,10 +298,10 @@ $("#show-card").addEventListener("click", async () => {
   const ok = toHex(restored.publicKey) === toHex(drill.alice.pq.publicKey);
   const fp = toHex(drill.alice.pq.publicKey).slice(0, 16);
   $("#paper").innerHTML = `
-    <h3>🛟 Lifeboat card</h3>
+    <h3>Lifeboat card</h3>
     <div class="meta">account ${esc(drill.accountId)}<br/>ML-DSA-65 key fingerprint ${fp} · Stellar testnet</div>
     <ol class="words">${words.map((w) => `<li>${w}</li>`).join("")}</ol>
-    <p class="${ok ? "ok" : ""}">${ok ? "✔ Checked just now: these 24 words rebuild this account's post-quantum key." : "✘ check failed"}</p>
+    <p class="${ok ? "ok" : ""}">${ok ? "Checked just now: these 24 words rebuild this account's post-quantum key." : "Check failed"}</p>
     <div class="steps-qday">
       <b>Keep this offline. You won't need it until Q-Day.</b> When a canary falls, your account stops
       accepting your everyday key. Type these words into any Lifeboat wallet to rebuild your ML-DSA-65
@@ -309,7 +309,7 @@ $("#show-card").addEventListener("click", async () => {
       <br/>Watching: ${deployments.canaries.map((c) => `${c.scheme === "Ed25519" ? "Ed25519" : "P-256"} canary ${short(c.id)}`).join(", ")}${drill.drillCanaryId ? `, drill canary ${short(drill.drillCanaryId)}` : ""}.
     </div>
     <p class="warn">Demo card for a throwaway testnet account. A real card is the only copy of your post-quantum key.</p>
-    <div class="actions"><button id="print">Print / save as PDF</button><button id="close">Close</button></div>`;
+    <div class="actions"><button class="cta solid" id="print">Print or save as PDF <i>→</i></button><button class="cta" id="close">Close <i>×</i></button></div>`;
   const dlg = $("#card") as HTMLDialogElement;
   dlg.showModal();
   $("#print").onclick = () => window.print();
@@ -343,7 +343,7 @@ async function scan(id: string) {
     out.innerHTML = `
       <div class="card">
         <div class="verdict-big" style="color:${exposed ? "var(--bad)" : "var(--ok)"}">
-          ${exposed ? "⚠ Quantum-exposed" : "No classical signers"}
+          ${exposed ? "Quantum-exposed" : "No classical signers"}
         </div>
         <div class="meter"><i id="meter"></i></div>
         <dl class="kv">

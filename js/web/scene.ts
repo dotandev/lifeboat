@@ -18,79 +18,88 @@ const P = {
   pirate: { x: 90, y: 246 },
 };
 
-const waves = (y: number, amp: number, len: number) => {
+const waveLine = (y: number, amp: number, len: number) => {
   let d = `M -1000 ${y}`;
   for (let x = -1000; x <= 2000; x += len) d += ` q ${len / 4} ${-amp} ${len / 2} 0 t ${len / 2} 0`;
-  return `${d} V 400 H -1000 Z`;
+  return d;
 };
 
 const svg = String.raw;
 
+/** Viewfinder corner marks, like a camera framing the action. */
+const corners = (x: number, y: number, w: number, h: number, l = 22) =>
+  [
+    `M ${x} ${y + l} V ${y} H ${x + l}`,
+    `M ${x + w - l} ${y} H ${x + w} V ${y + l}`,
+    `M ${x} ${y + h - l} V ${y + h} H ${x + l}`,
+    `M ${x + w - l} ${y + h} H ${x + w} V ${y + h - l}`,
+  ]
+    .map((d) => `<path d="${d}" class="vf"/>`)
+    .join("");
+
 export const SCENE_SVG = svg`
-<svg viewBox="0 0 1000 380" class="scene-svg" role="img" aria-label="Animated scene: a ship with a lifeboat and a canary">
+<svg viewBox="0 0 1000 380" class="scene-svg" role="img" aria-label="Line drawing: a ship with a canary in a cage and a small lifeboat at its side, a lighthouse harbour on the right">
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#071a33"/><stop offset="1" stop-color="#17497a"/>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" class="dot"/></pattern>
+    <linearGradient id="pinkline" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-2)"/>
     </linearGradient>
-    <linearGradient id="stormsky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0d0a18"/><stop offset="1" stop-color="#3b2a4a"/>
+    <linearGradient id="seafill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="var(--bg)" stop-opacity=".55"/><stop offset=".5" stop-color="var(--bg)" stop-opacity=".95"/>
     </linearGradient>
-    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0f5c8c"/><stop offset="1" stop-color="#052b47"/>
-    </linearGradient>
-    <radialGradient id="glow"><stop offset="0" stop-color="#f6c945" stop-opacity=".9"/><stop offset="1" stop-color="#f6c945" stop-opacity="0"/></radialGradient>
-    <radialGradient id="shieldfill"><stop offset=".6" stop-color="#f6c945" stop-opacity="0"/><stop offset="1" stop-color="#f6c945" stop-opacity=".55"/></radialGradient>
-    <linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="#fff6c2" stop-opacity=".55"/><stop offset="1" stop-color="#fff6c2" stop-opacity="0"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient>
+    <radialGradient id="shieldfill"><stop offset=".55" stop-color="var(--accent)" stop-opacity="0"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".25"/></radialGradient>
+    <linearGradient id="beam" x1="1" x2="0"><stop offset="0" stop-color="var(--accent)" stop-opacity=".22"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient>
   </defs>
 
-  <rect width="1000" height="380" fill="url(#sky)"/>
-  <rect class="stormsky" width="1000" height="380" fill="url(#stormsky)"/>
+  <rect width="1000" height="380" fill="url(#dots)"/>
+  <rect class="stormsky" width="1000" height="380"/>
 
   <g class="stars">
-    ${Array.from({ length: 40 }, (_, i) => {
-      const x = (i * 241) % 1000, y = (i * 97) % 170, r = (i % 3) * 0.5 + 0.6;
-      return `<circle cx="${x}" cy="${y}" r="${r}" style="animation-delay:${(i % 7) * 0.4}s"/>`;
+    ${Array.from({ length: 16 }, (_, i) => {
+      const x = 40 + ((i * 263) % 920), y = 24 + ((i * 89) % 120);
+      return `<g style="animation-delay:${(i % 8) * 0.5}s">${[0, 8, 16].map((dy, k) => `<rect x="${x}" y="${y + dy}" width="5" height="5" opacity="${1 - k * 0.3}"/>`).join("")}</g>`;
     }).join("")}
   </g>
-  <circle class="moon" cx="840" cy="70" r="26" fill="#fdf3c4"/>
+  <circle class="moon" cx="840" cy="70" r="24"/>
 
   <g class="clouds">
-    <g class="cloud c1"><ellipse cx="200" cy="60" rx="120" ry="34"/><ellipse cx="270" cy="44" rx="80" ry="30"/><ellipse cx="140" cy="48" rx="70" ry="26"/></g>
-    <g class="cloud c2"><ellipse cx="520" cy="50" rx="150" ry="38"/><ellipse cx="600" cy="34" rx="90" ry="30"/></g>
-    <g class="cloud c3"><ellipse cx="380" cy="90" rx="110" ry="26"/></g>
+    <path class="cloud c1" d="M 90 78 h 230 a 26 26 0 0 0 -40 -30 a 40 40 0 0 0 -76 -6 a 30 30 0 0 0 -60 10 a 24 24 0 0 0 -54 26 Z"/>
+    <path class="cloud c2" d="M 430 64 h 260 a 28 28 0 0 0 -44 -32 a 46 46 0 0 0 -88 -6 a 34 34 0 0 0 -70 12 a 26 26 0 0 0 -58 26 Z"/>
   </g>
-  <g class="rain">${Array.from({ length: 70 }, (_, i) => `<line x1="${(i * 53) % 1000}" y1="${(i * 31) % 200}" x2="${((i * 53) % 1000) - 8}" y2="${((i * 31) % 200) + 22}" style="animation-delay:${(i % 10) * 0.07}s"/>`).join("")}</g>
+  <g class="rain">${Array.from({ length: 60 }, (_, i) => `<rect x="${(i * 53) % 1000}" y="${(i * 31) % 200}" width="3" height="${6 + (i % 3) * 4}" style="animation-delay:${(i % 10) * 0.07}s"/>`).join("")}</g>
   <path class="bolt" d="M 470 70 L 440 140 L 466 140 L 430 220 L 500 120 L 472 120 L 500 70 Z"/>
   <rect class="flash" width="1000" height="380"/>
 
   <!-- harbour -->
   <g class="harbour">
-    <path d="M 800 290 Q 860 236 940 244 Q 990 250 1010 290 Z" fill="#1d4a2f"/>
     <path class="beam" d="M 952 150 L 640 112 L 640 190 Z" fill="url(#beam)"/>
-    <rect x="940" y="150" width="24" height="100" fill="#f3efe6"/>
-    <rect x="940" y="170" width="24" height="12" fill="#d9483b"/><rect x="940" y="200" width="24" height="12" fill="#d9483b"/>
-    <rect x="936" y="138" width="32" height="14" rx="3" fill="#f6c945"/>
-    <text x="905" y="128" class="tag" text-anchor="middle">post-quantum harbour</text>
+    <path d="M 800 290 Q 860 238 940 244 Q 990 250 1010 290" class="stroke"/>
+    <path d="M 942 250 L 946 150 H 958 L 962 250 Z" class="stroke fillbg"/>
+    <path d="M 944 182 H 960 M 943 212 H 961" class="stroke accent"/>
+    <rect x="938" y="136" width="28" height="14" rx="3" class="stroke accent fillbg"/>
+    <path d="M 952 136 V 126" class="stroke accent"/>
+    <text x="905" y="118" class="tag" text-anchor="middle">post-quantum harbour</text>
   </g>
 
   <!-- Bob's jetty -->
   <g class="bob">
-    <rect x="${P.bob.x - 40}" y="${P.bob.y + 8}" width="80" height="8" fill="#6b4a2b"/>
-    <rect x="${P.bob.x - 34}" y="${P.bob.y + 14}" width="6" height="40" fill="#4a321d"/><rect x="${P.bob.x + 28}" y="${P.bob.y + 14}" width="6" height="40" fill="#4a321d"/>
-    <circle cx="${P.bob.x}" cy="${P.bob.y - 16}" r="9" fill="#ffd7b0"/><rect x="${P.bob.x - 9}" y="${P.bob.y - 7}" width="18" height="16" rx="4" fill="#3ddc97"/>
+    <path d="M ${P.bob.x - 40} ${P.bob.y + 10} H ${P.bob.x + 40} M ${P.bob.x - 31} ${P.bob.y + 10} V ${P.bob.y + 54} M ${P.bob.x + 31} ${P.bob.y + 10} V ${P.bob.y + 54}" class="stroke"/>
+    <circle cx="${P.bob.x}" cy="${P.bob.y - 16}" r="8" class="stroke fillbg"/>
+    <path d="M ${P.bob.x - 10} ${P.bob.y + 10} V ${P.bob.y} a 10 10 0 0 1 20 0 V ${P.bob.y + 10}" class="stroke fillbg"/>
     <text x="${P.bob.x}" y="${P.bob.y - 32}" class="tag" text-anchor="middle">Bob</text>
     <text class="bobsum" x="${P.bob.x}" y="${P.bob.y - 50}" text-anchor="middle">0 XLM</text>
   </g>
 
-  <path class="wave w3" d="${waves(268, 8, 120)}" fill="#0b4a73" opacity=".8"/>
+  <path class="wave w3" d="${waveLine(268, 6, 120)}"/>
 
   <!-- pirate -->
   <g class="pirate" style="transform: translate(-260px, 0px)">
     <g class="bob-y">
-      <path d="M ${P.pirate.x - 70} ${P.pirate.y} L ${P.pirate.x + 70} ${P.pirate.y} L ${P.pirate.x + 52} ${P.pirate.y + 30} L ${P.pirate.x - 52} ${P.pirate.y + 30} Z" fill="#1b1b22"/>
-      <rect x="${P.pirate.x - 3}" y="${P.pirate.y - 110}" width="5" height="112" fill="#2b2b33"/>
-      <path d="M ${P.pirate.x + 2} ${P.pirate.y - 104} Q ${P.pirate.x + 60} ${P.pirate.y - 70} ${P.pirate.x + 4} ${P.pirate.y - 20} Z" fill="#111"/>
-      <text x="${P.pirate.x + 22}" y="${P.pirate.y - 56}" font-size="22" text-anchor="middle">☠</text>
+      <path d="M ${P.pirate.x - 70} ${P.pirate.y} L ${P.pirate.x + 70} ${P.pirate.y} L ${P.pirate.x + 52} ${P.pirate.y + 30} L ${P.pirate.x - 52} ${P.pirate.y + 30} Z" class="stroke dark"/>
+      <path d="M ${P.pirate.x} ${P.pirate.y} V ${P.pirate.y - 110}" class="stroke"/>
+      <path d="M ${P.pirate.x + 2} ${P.pirate.y - 104} Q ${P.pirate.x + 60} ${P.pirate.y - 70} ${P.pirate.x + 4} ${P.pirate.y - 20} Z" class="stroke dark"/>
+      <path d="M ${P.pirate.x + 14} ${P.pirate.y - 66} l 14 14 m 0 -14 l -14 14" class="stroke onDark"/>
       <text x="${P.pirate.x}" y="${P.pirate.y - 118}" class="tag" text-anchor="middle">quantum attacker</text>
     </g>
   </g>
@@ -98,27 +107,24 @@ export const SCENE_SVG = svg`
   <!-- ship -->
   <g class="ship">
     <g class="bob-y">
-      <path d="M ${P.ship.x - 130} ${P.ship.y} L ${P.ship.x + 140} ${P.ship.y} L ${P.ship.x + 110} ${P.ship.y + 44} L ${P.ship.x - 106} ${P.ship.y + 44} Z" fill="#6d4c35"/>
-      <rect x="${P.ship.x - 130}" y="${P.ship.y + 6}" width="270" height="6" fill="#8b6447"/>
-      ${[-80, -40, 0, 40, 80].map((dx) => `<circle cx="${P.ship.x + dx}" cy="${P.ship.y + 24}" r="5" fill="#2c1d12"/>`).join("")}
-      <rect x="${P.ship.x - 4}" y="${P.ship.y - 170}" width="8" height="172" fill="#4a321d"/>
-      <rect x="${P.ship.x - 70}" y="${P.ship.y - 150}" width="140" height="5" fill="#4a321d"/>
-      <path class="sail" d="M ${P.ship.x - 64} ${P.ship.y - 146} Q ${P.ship.x} ${P.ship.y - 120} ${P.ship.x + 64} ${P.ship.y - 146} L ${P.ship.x + 70} ${P.ship.y - 30} Q ${P.ship.x} ${P.ship.y - 10} ${P.ship.x - 70} ${P.ship.y - 30} Z" fill="#f1ece1"/>
+      <path d="M ${P.ship.x - 130} ${P.ship.y} L ${P.ship.x + 140} ${P.ship.y} L ${P.ship.x + 110} ${P.ship.y + 44} L ${P.ship.x - 106} ${P.ship.y + 44} Z" class="stroke fillbg"/>
+      <path d="M ${P.ship.x - 126} ${P.ship.y + 10} H ${P.ship.x + 136}" class="stroke thin"/>
+      ${[-80, -40, 0, 40, 80].map((dx) => `<circle cx="${P.ship.x + dx}" cy="${P.ship.y + 25}" r="4" class="stroke thin"/>`).join("")}
+      <path d="M ${P.ship.x} ${P.ship.y} V ${P.ship.y - 170} M ${P.ship.x - 70} ${P.ship.y - 150} H ${P.ship.x + 70}" class="stroke"/>
+      <path class="sail stroke fillbg" d="M ${P.ship.x - 64} ${P.ship.y - 146} Q ${P.ship.x} ${P.ship.y - 120} ${P.ship.x + 64} ${P.ship.y - 146} L ${P.ship.x + 70} ${P.ship.y - 30} Q ${P.ship.x} ${P.ship.y - 10} ${P.ship.x - 70} ${P.ship.y - 30} Z"/>
       <text class="sailtext" x="${P.ship.x}" y="${P.ship.y - 82}" text-anchor="middle">Ed25519</text>
       <text class="sailsub" x="${P.ship.x}" y="${P.ship.y - 62}" text-anchor="middle">classical key</text>
-      <!-- canary cage -->
-      <line x1="${P.ship.x - 56}" y1="${P.ship.y - 146}" x2="${P.ship.x - 56}" y2="${P.ship.y - 130}" stroke="#c9a54a" stroke-width="2"/>
+      <path d="M ${P.ship.x - 56} ${P.ship.y - 146} V ${P.ship.y - 130}" class="stroke accent"/>
       <g class="cage">
-        <path d="M ${P.ship.x - 72} ${P.ship.y - 100} Q ${P.ship.x - 56} ${P.ship.y - 140} ${P.ship.x - 40} ${P.ship.y - 100} Z" fill="none" stroke="#c9a54a" stroke-width="2"/>
-        ${[-66, -61, -56, -51, -46].map((dx) => `<line x1="${P.ship.x + dx}" y1="${P.ship.y - 128}" x2="${P.ship.x + dx}" y2="${P.ship.y - 100}" stroke="#c9a54a" stroke-width="1"/>`).join("")}
-        <line x1="${P.ship.x - 74}" y1="${P.ship.y - 100}" x2="${P.ship.x - 38}" y2="${P.ship.y - 100}" stroke="#c9a54a" stroke-width="3"/>
+        <path d="M ${P.ship.x - 72} ${P.ship.y - 100} Q ${P.ship.x - 56} ${P.ship.y - 140} ${P.ship.x - 40} ${P.ship.y - 100} Z" class="stroke accent"/>
+        ${[-66, -61, -56, -51, -46].map((dx) => `<path d="M ${P.ship.x + dx} ${P.ship.y - 128} V ${P.ship.y - 100}" class="stroke accent thin"/>`).join("")}
       </g>
       <g class="canary">
-        <ellipse cx="${P.ship.x - 56}" cy="${P.ship.y - 110}" rx="8" ry="7" fill="#ffd400"/>
-        <circle cx="${P.ship.x - 51}" cy="${P.ship.y - 117}" r="5" fill="#ffd400"/>
-        <circle cx="${P.ship.x - 49}" cy="${P.ship.y - 118}" r="1.2" fill="#222"/>
-        <path d="M ${P.ship.x - 46} ${P.ship.y - 117} l 5 1.5 l -5 1.5 Z" fill="#ff8a00"/>
-        <path class="note" d="M ${P.ship.x - 40} ${P.ship.y - 132} v -10 l 7 -2 v 10" fill="none" stroke="#ffd400" stroke-width="1.5"/>
+        <ellipse cx="${P.ship.x - 56}" cy="${P.ship.y - 110}" rx="8" ry="7" class="bird"/>
+        <circle cx="${P.ship.x - 51}" cy="${P.ship.y - 117}" r="5" class="bird"/>
+        <circle cx="${P.ship.x - 49}" cy="${P.ship.y - 118}" r="1.2" fill="var(--ink)"/>
+        <path d="M ${P.ship.x - 46} ${P.ship.y - 117} l 5 1.5 l -5 1.5 Z" fill="var(--accent)"/>
+        <path class="note" d="M ${P.ship.x - 40} ${P.ship.y - 132} v -10 l 7 -2 v 10" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
       </g>
       <text x="${P.ship.x}" y="${P.ship.y - 180}" class="tag" text-anchor="middle">Alice's account</text>
     </g>
@@ -127,21 +133,27 @@ export const SCENE_SVG = svg`
   <!-- the Lifeboat -->
   <g class="lifeboat">
     <g class="bob-y">
-      <circle class="halo" cx="${P.lifeboatDocked.x}" cy="${P.lifeboatDocked.y - 10}" r="70" fill="url(#glow)"/>
-      <line class="rope" x1="${P.lifeboatDocked.x - 6}" y1="${P.lifeboatDocked.y - 40}" x2="${P.lifeboatDocked.x - 30}" y2="${P.lifeboatDocked.y - 70}" stroke="#c9a54a" stroke-width="2"/>
-      <path d="M ${P.lifeboatDocked.x - 38} ${P.lifeboatDocked.y - 8} L ${P.lifeboatDocked.x + 40} ${P.lifeboatDocked.y - 8} L ${P.lifeboatDocked.x + 26} ${P.lifeboatDocked.y + 14} L ${P.lifeboatDocked.x - 26} ${P.lifeboatDocked.y + 14} Z" fill="#ff7a3d"/>
-      <rect x="${P.lifeboatDocked.x - 38}" y="${P.lifeboatDocked.y - 4}" width="78" height="4" fill="#fff"/>
-      <rect class="lbmast" x="${P.lifeboatDocked.x - 2}" y="${P.lifeboatDocked.y - 70}" width="4" height="62" fill="#4a321d"/>
-      <path class="lbsail" d="M ${P.lifeboatDocked.x + 2} ${P.lifeboatDocked.y - 68} L ${P.lifeboatDocked.x + 40} ${P.lifeboatDocked.y - 14} L ${P.lifeboatDocked.x + 2} ${P.lifeboatDocked.y - 14} Z" fill="#f6c945"/>
+      <circle class="halo" cx="${P.lifeboatDocked.x}" cy="${P.lifeboatDocked.y - 10}" r="74" fill="url(#glow)"/>
+      <line class="rope" x1="${P.lifeboatDocked.x - 6}" y1="${P.lifeboatDocked.y - 40}" x2="${P.lifeboatDocked.x - 30}" y2="${P.lifeboatDocked.y - 70}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <path d="M ${P.lifeboatDocked.x - 38} ${P.lifeboatDocked.y - 8} L ${P.lifeboatDocked.x + 40} ${P.lifeboatDocked.y - 8} L ${P.lifeboatDocked.x + 26} ${P.lifeboatDocked.y + 14} L ${P.lifeboatDocked.x - 26} ${P.lifeboatDocked.y + 14} Z" class="hull"/>
+      <path d="M ${P.lifeboatDocked.x} ${P.lifeboatDocked.y - 8} V ${P.lifeboatDocked.y - 70}" class="stroke"/>
+      <path class="lbsail" d="M ${P.lifeboatDocked.x + 2} ${P.lifeboatDocked.y - 68} L ${P.lifeboatDocked.x + 40} ${P.lifeboatDocked.y - 14} L ${P.lifeboatDocked.x + 2} ${P.lifeboatDocked.y - 14} Z"/>
       <text x="${P.lifeboatDocked.x + 15}" y="${P.lifeboatDocked.y - 24}" class="lbtext" text-anchor="middle">ML-DSA</text>
-      <circle class="shield" cx="${P.lifeboatDocked.x}" cy="${P.lifeboatDocked.y - 20}" r="62" fill="url(#shieldfill)" stroke="#f6c945" stroke-width="2"/>
-      <text class="lock" x="${P.lifeboatDocked.x}" y="${P.lifeboatDocked.y - 100}" text-anchor="middle" font-size="30">🔒</text>
+      <circle class="shield" cx="${P.lifeboatDocked.x}" cy="${P.lifeboatDocked.y - 20}" r="62" fill="url(#shieldfill)" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <g class="lock" transform="translate(${P.lifeboatDocked.x - 12} ${P.lifeboatDocked.y - 124})">
+        <rect x="0" y="12" width="24" height="18" rx="3" fill="var(--accent)"/>
+        <path d="M 5 12 V 7 a 7 7 0 0 1 14 0 V 12" fill="none" stroke="var(--accent)" stroke-width="3"/>
+      </g>
       <text x="${P.lifeboatDocked.x + 6}" y="${P.lifeboatDocked.y - 78}" class="tag" text-anchor="middle">Lifeboat</text>
     </g>
   </g>
 
-  <path class="wave w2" d="${waves(282, 10, 160)}" fill="#0f5c8c" opacity=".85"/>
-  <path class="wave w1" d="${waves(300, 12, 200)}" fill="url(#sea)"/>
+  <rect class="seamask" x="0" y="276" width="1000" height="104" fill="url(#seafill)"/>
+  <path class="wave w2" d="${waveLine(282, 8, 160)}"/>
+  <path class="wave w1" d="${waveLine(300, 10, 200)}"/>
+  <path class="wave w0" d="${waveLine(326, 6, 140)}"/>
+  ${corners(14, 14, 972, 352)}
+  <path d="M 500 14 v 10 M 500 356 v 10 M 14 190 h 10 M 976 190 h 10" class="vf"/>
   <g class="fx"></g>
 </svg>`;
 
@@ -208,19 +220,19 @@ export class Scene {
     pirate.style.transform = "translate(0px, 0px)";
     await sleep(1300);
     const target = this.lifeboatAt();
-    const ball = this.make("circle", { r: "7", fill: "#111", stroke: "#555" });
+    const ball = this.make("circle", { r: "6", fill: "var(--ink)" });
     const muzzle = { x: P.pirate.x + 60, y: P.pirate.y - 4 };
     this.puff(muzzle);
     await this.arc(ball, muzzle, { x: target.x - 50, y: target.y }, 900, 0, 90);
     ball.remove();
     if (accepted) {
-      this.text(target, "⚠ breached", "#ff5a6a");
+      this.text(target, "breached", "var(--bad)");
     } else {
       this.root.classList.remove("shielded");
       void this.root.offsetWidth;
       this.root.classList.add("shielded");
       this.splash({ x: target.x - 54, y: target.y + 30 });
-      this.text({ x: target.x, y: target.y - 70 }, `✘ ${reason}`, "#ff5a6a");
+      this.text({ x: target.x, y: target.y - 70 }, `✕ ${reason}`, "var(--accent)");
     }
     await sleep(900);
     pirate.style.transform = "translate(-260px, 0px)";
@@ -250,7 +262,7 @@ export class Scene {
     this.root.classList.remove("locked");
     void this.root.offsetWidth;
     this.root.classList.add("locked");
-    this.text({ x: this.lifeboatAt().x, y: this.lifeboatAt().y - 100 }, "✘ QuantumLocked", "#f6c945");
+    this.text({ x: this.lifeboatAt().x, y: this.lifeboatAt().y - 100 }, "✕ QuantumLocked", "var(--accent)");
   }
 
   // ---------------------------------------------------------------- effects
@@ -265,9 +277,9 @@ export class Scene {
   private coin(gold: boolean) {
     return this.make("circle", {
       r: "8",
-      fill: gold ? "#f6c945" : "#c9d6e6",
-      stroke: gold ? "#b8860b" : "#7d8fa6",
-      "stroke-width": "2",
+      fill: gold ? "var(--accent)" : "var(--bg)",
+      stroke: gold ? "var(--accent)" : "var(--ink)",
+      "stroke-width": "1.6",
       cx: "0",
       cy: "0",
     });
@@ -304,7 +316,7 @@ export class Scene {
 
   private puff(at: Point) {
     for (let i = 0; i < 6; i++) {
-      const c = this.make("circle", { r: "6", fill: "#ddd", opacity: ".8" });
+      const c = this.make("rect", { width: "6", height: "6", fill: "var(--muted)", opacity: ".8" });
       const dx = 10 + Math.random() * 30, dy = -10 - Math.random() * 20;
       c.animate(
         [
@@ -318,7 +330,7 @@ export class Scene {
 
   private splash(at: Point) {
     for (let i = 0; i < 10; i++) {
-      const c = this.make("circle", { r: "3", fill: "#bfe6ff" });
+      const c = this.make("rect", { width: "4", height: "4", fill: "var(--accent)" });
       const dx = (Math.random() - 0.5) * 60, dy = -30 - Math.random() * 40;
       c.animate(
         [
@@ -333,7 +345,7 @@ export class Scene {
 
   private feathers(at: Point) {
     for (let i = 0; i < 8; i++) {
-      const f = this.make("ellipse", { rx: "4", ry: "1.6", fill: "#ffd400" });
+      const f = this.make("rect", { width: "4", height: "4", fill: "var(--accent)" });
       const dx = (Math.random() - 0.5) * 80;
       f.animate(
         [
