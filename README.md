@@ -24,6 +24,11 @@ cannonballs bounce off its shield.*
   before signing.
 - **Daily cap on the classical key.** Even a *silent* quantum thief, one who forges your key but
   never claims a canary, can take at most your daily cap. Anything bigger needs ML-DSA.
+- **Lost your card? Ask family.** Pick guardians (Mum, a brother, an aunt). Any 2 of 3 can approve
+  a new post-quantum key. It only takes effect after a waiting period, and you can cancel it with
+  the card you still have.
+- **If something happens to me.** Name an heir. Every signature you make resets a silence clock.
+  If you go quiet for the period you chose, your heir takes over with their own keys.
 - **Grow the bounty.** One click adds testnet XLM to a canary's bounty, with a live feed of funders.
 - **Watchtower.** `npm run watch` is the quantum alarm bell: it polls the canaries and your
   Lifeboats and posts to a Slack or Discord webhook the moment one falls.
@@ -66,6 +71,8 @@ Rules enforced on every authorization:
 
 The owner can also call `declare_emergency()` (ML-DSA signed) to lock down early, for example on news of a breakthrough.
 
+**Family recovery and inheritance.** `set_guardians(list, threshold, delay)` and `set_heir(heir, inactive_seconds)` are ML-DSA signed. `start_recovery(approvers, new_pq_key)` needs `threshold` distinct guardians to sign, and `finish_recovery()` works only after the delay. `cancel_recovery()` needs the current ML-DSA key, so guardians who collude can't beat an owner who still has the card. `claim_inheritance(classic_key, pq_key)` needs the heir's signature and `last_active + inactive_seconds` to have passed. Every successful `__check_auth` resets `last_active`. After Q-day, a G-account's key can be forged, so heirs and guardians must then be contract accounts (another Lifeboat, a multisig), and plain G-accounts get `ClassicalHelperAfterQDay`.
+
 **Classical spending caps.** `set_classic_limit(token, Some(amount))` (ML-DSA signed) caps what the classical key *alone* can move of a token per day. `__check_auth` adds up every SEP-41 `transfer`, `approve` and `burn` in the authorization tree. Value a DeFi contract pulls from the account always shows up as one of those nested token calls. When a classical-only signature would push today's total over the cap, it fails with `SpendingLimitExceeded`. An ML-DSA signature lifts the cap. This is the answer to the silent attacker who never touches a canary: they get the cap, not the account.
 
 ## How to run
@@ -80,6 +87,7 @@ npm run demo           # the full Q-Day drill on testnet (~1–2 min), prints ev
 npm run demo:passkey   # the same drill with a passkey (WebAuthn / P-256) as the everyday key
 npm run web            # web app at http://localhost:5173 (animated drill, real passkeys, Lifeboat card, scanner)
 npm run costs          # deploys Lifeboats and measures what every signing method costs
+npm run family         # real-life drill: family recovers a lost card, then an heir inherits
 npm run watch          # watchtower: alarm (and webhook via WATCH_WEBHOOK_URL) when a canary falls
 npm run verify-canary  # re-derive the official canary keys and check them against chain
 npm run typecheck
@@ -90,7 +98,7 @@ There are no environment variables and no secrets. Every account the demo uses i
 Contracts:
 
 ```bash
-cargo test                 # 36 tests: canary forgery/front-running, every mode, Q-day lockdown, passkeys, spending caps, attacks
+cargo test                 # 44 tests: canary forgery/front-running, every mode, Q-day lockdown, passkeys, spending caps, family recovery, inheritance, attacks
 stellar contract build     # builds target/wasm32v1-none/release/{lifeboat,canary}.wasm
 cd js && npm run deploy    # (optional) deploy fresh official canaries, rewrites deployments/testnet.json
 ```
@@ -99,7 +107,7 @@ cd js && npm run deploy    # (optional) deploy fresh official canaries, rewrites
 
 | What | ID |
 |---|---|
-| Lifeboat wasm hash | `7fe06f728981c44a2697768ba32fee1260f388be76cc5a2388b9adb021a18046` |
+| Lifeboat wasm hash | `fee0f715dbdecd9f93f1a6892980d14a52ccd0b5e38bf16a503a08142d3a4f8b` |
 | Canary wasm hash | `800ff4a130eba96e954d842713e5c9e20e9fae1a21307d0090740ad43a7a87dd` |
 | Official Ed25519 canary | [`CB53LLEO5MU6MRADTKZSZ27XZXRZ77OHSQRCLNW4BHQVILYLYRAAGJVW`](https://stellar.expert/explorer/testnet/contract/CB53LLEO5MU6MRADTKZSZ27XZXRZ77OHSQRCLNW4BHQVILYLYRAAGJVW) |
 | Official P-256 canary | [`CDZHJSFX5OPJGOWD5DFQTCNGYSZDJ4OWJTTHFIAIRCARHFRVJRFEE3HL`](https://stellar.expert/explorer/testnet/contract/CDZHJSFX5OPJGOWD5DFQTCNGYSZDJ4OWJTTHFIAIRCARHFRVJRFEE3HL) |
@@ -115,6 +123,21 @@ Two recorded drill runs: [`deployments/last-demo.json`](deployments/last-demo.js
 | Attacker moves 90 XLM out with a forged everyday signature | ✘ `QuantumSignatureRequired` | [4eef8371…](https://stellar.expert/explorer/testnet/tx/4eef83719a0f3f3801348bd8ba9cb77b8cf1cbc64f75bb350f2c4e8c4087a5fa) | [c8eff761…](https://stellar.expert/explorer/testnet/tx/c8eff761423d50f7d0732f2e3e63f12855611793f155dae774186b6216f99a90) |
 | Alice pays Bob 5 XLM with ML-DSA-65 | ✔ accepted | [a5f526a7…](https://stellar.expert/explorer/testnet/tx/a5f526a7c443fb0483a26c578c3e77fcfecf06000a001708c363335e35eb7ada) | [e7e6c3b2…](https://stellar.expert/explorer/testnet/tx/e7e6c3b22637d319c5de96b0628938fdf94c4daf1a5796552916c26344dbf54e) |
 | Owner (both keys) tries to switch back to Classic | ✘ `QuantumLocked` (refused in simulation) | – | – |
+
+Real-life drill ([`deployments/last-family.json`](deployments/last-family.json), Lifeboat [`CCRAKA6W…`](https://stellar.expert/explorer/testnet/contract/CCRAKA6WRJJEFY3L65CU5RAC7OHGIILSIHJ2FX3UVTDTZ2HXHD3HJ5TH)). Waits are seconds in the drill:
+
+| Step | Result | Tx |
+|---|---|---|
+| Alice opens a Lifeboat with 100 XLM and picks 3 guardians: any 2 can help (wait: 20 s, real life: days) | ✔ accepted | [2219600f…](https://stellar.expert/explorer/testnet/tx/2219600f0222bd737f8104566cb2b056e2ca36b10612f86b1c4291e639dba9d4) |
+| Alice lost her Lifeboat card. Mum alone tries to approve a new one | ✘ `NotEnoughGuardians` | – |
+| Mum and her brother approve Alice's new Lifeboat card together | ✔ accepted | [087ae17e…](https://stellar.expert/explorer/testnet/tx/087ae17e3e74df7d8c62b6cc4589f9d3bc3fe13255d37e73c6c6ebed24f04cb6) |
+| Anyone tries to finish the recovery before the waiting period ends | ✘ `RecoveryNotReady` | – |
+| The waiting period is over: the new card becomes Alice's post-quantum key | ✔ accepted | [1160704a…](https://stellar.expert/explorer/testnet/tx/1160704a431cfb9dcff10cef5a875e1679beef376ff10d6454357b0ab28bb2c9) |
+| Alice pays the corner shop 5 XLM with her new card | ✔ accepted | [615d741f…](https://stellar.expert/explorer/testnet/tx/615d741f4a97c11a1241192985eb8acd230977ed42e4286f49da0aefaba7d588) |
+| Alice names her daughter as heir: if Alice signs nothing for 30 s (real life: a year), she inherits | ✔ accepted | [5292293f…](https://stellar.expert/explorer/testnet/tx/5292293faa1be6cc329927af8331e3061db679ca8f7ba63957998531fcfa8b2e) |
+| Her daughter tries to take over while Alice is still active | ✘ `OwnerStillActive` | – |
+| Alice has been silent long enough: her daughter inherits the account with her own keys | ✔ accepted | [06a76b9d…](https://stellar.expert/explorer/testnet/tx/06a76b9df2ae45b5422cca47a8364a82e99d31ae08edc94eeb8665a6c91e8a25) |
+| The daughter pays the shop 5 XLM with her own key | ✔ accepted | [4616b874…](https://stellar.expert/explorer/testnet/tx/4616b874af1c9fe27ffcb76e1cec7679fe36b2fdd66f5d845d8ee1a3f97ed1f8) |
 
 The attacker's transactions are submitted on purpose so the **contract** rejects them on-chain, where anyone can check. They don't just fail quietly in simulation. To do that, the demo borrows the resource footprint from a dry run.
 

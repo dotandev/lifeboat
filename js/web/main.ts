@@ -471,3 +471,4 @@ loadCanaries().catch((e) => {
   $("#canaries").innerHTML = `<div class="card muted">Could not load canaries: ${esc(String(e))}</div>`;
 });
 void networkStats();
+import "./family.js";

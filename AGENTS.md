@@ -28,11 +28,12 @@ Each step prints a `stellar.expert` link. Results are written to `deployments/la
 |---|---|---|
 | `npm run demo:passkey` | `js/` | Same drill, everyday key is a passkey (WebAuthn / P-256) |
 | `npm run costs` | `js/` | Measures fee / instructions / size for every signing method on testnet |
+| `npm run family` | `js/` | Real-life drill: 2-of-3 guardians recover a lost PQ key, heir inherits after inactivity (~2 min) |
 | `npm run watch` | `js/` | Watchtower: polls canaries/Lifeboats, `--once` for CI, `WATCH_WEBHOOK_URL` for alerts |
 | `npm run web` | `js/` | Web app on http://localhost:5173 |
 | `npm run verify-canary` | `js/` | Re-derives canary keys from their seeds and compares with chain |
 | `npm run typecheck` | `js/` | TypeScript, SDK + web |
-| `cargo test` | repo root | 36 contract tests |
+| `cargo test` | repo root | 44 contract tests |
 | `stellar contract build` | repo root | Wasm build (needs stellar CLI ≥ 30) |
 | `npm run deploy` | `js/` | Deploy new official canaries (rewrites `deployments/testnet.json`) |
 
@@ -50,4 +51,5 @@ Each step prints a `stellar.expert` link. Results are written to `deployments/la
 - `js/src/passkey.ts`: WebAuthn assertions (browser passkeys and a software authenticator).
 - `js/src/network.ts`: simulate → sign auth → re-simulate → submit, and on-chain rejection capture.
 - `js/src/drill.ts`: the scenario used by both the CLI and the web app.
+- `js/src/family.ts`: the real-life scenario (guardians, heir), shared by `npm run family` and the web app.
 - `js/web/scene.ts`: the animated sea that acts out each step.

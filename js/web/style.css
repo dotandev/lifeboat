@@ -311,3 +311,38 @@ dialog.cardmodal::backdrop { background: #10121c99; backdrop-filter: blur(4px); 
 .watch pre { margin: 0; overflow-x: auto; background: #1b1e2d; border-radius: 16px; padding: 18px; font-size: 13px; line-height: 1.7; }
 .watch pre code { color: #e5e7f0; }
 @media (max-width: 820px) { .watch { grid-template-columns: minmax(0, 1fr); } }
+
+/* ------------------------------------------------------------------ real-life stories */
+.stories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 1000px) { .stories { grid-template-columns: minmax(0, 1fr); } }
+.story { background: #fff; border: 1.5px solid var(--line); border-radius: 24px; padding: 24px; display: grid; gap: 14px; align-content: start; }
+.story.plain { background: var(--soft); }
+.story h3 { font: 600 24px/1.1 var(--display); letter-spacing: -.02em; margin: 0; }
+.story p { margin: 0; color: #4a4e60; }
+.story .cta { justify-self: start; }
+.cast { display: flex; flex-wrap: wrap; gap: 10px; }
+.person { display: grid; justify-items: center; gap: 4px; width: 74px; font: 500 12px var(--body); color: var(--muted); transition: color .4s; }
+.person svg { width: 52px; height: 52px; }
+.person .head, .person .body { fill: #fff; stroke: var(--ink); stroke-width: 1.6; transition: fill .4s, stroke .4s; }
+.person.on { color: var(--accent); }
+.person.on .head, .person.on .body { fill: #ffe1ef; stroke: var(--accent); }
+.person.on svg { animation: nod .5s ease-out; }
+.person.no { color: var(--bad); }
+.person.no svg { animation: shake .4s; }
+.person.gone { opacity: .35; }
+.person.gone .head, .person.gone .body { stroke-dasharray: 3 3; }
+.person .badge { font: 600 10px var(--mono); text-transform: uppercase; letter-spacing: .06em; min-height: 14px; }
+@keyframes nod { 40% { transform: translateY(-6px); } }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.clock { display: flex; align-items: center; gap: 12px; font: 500 13px var(--mono); color: var(--muted); }
+.clock svg { width: 44px; height: 44px; transform: rotate(-90deg); }
+.clock .track { fill: none; stroke: var(--line); stroke-width: 4; }
+.clock .hand { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 113.1; stroke-dashoffset: 113.1; }
+.mini { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.mini li { padding: 8px 12px; border-radius: 12px; background: var(--soft); animation: slidein .4s ease-out; }
+.mini li.accepted { background: #e6f7ef; }
+.mini li.rejected { background: #ffe9f3; }
+.mini li b { font: 600 11px var(--mono); text-transform: uppercase; margin-right: 6px; }
+.mini li.accepted b { color: var(--ok); }
+.mini li.rejected b { color: var(--accent); }
+.mini li a { font: 12px var(--mono); }
