@@ -5,8 +5,10 @@ use soroban_sdk::{testutils::Address as _, vec, Address, BytesN, Env, Vec};
 
 use crate::{ClassicKey, Error, Factory, FactoryClient};
 
+/// A copy of the release Lifeboat build (the code testnet accounts run), so `cargo test` works on
+/// a fresh clone. CI rebuilds it and fails if this copy is stale.
 mod lifeboat {
-    soroban_sdk::contractimport!(file = "../../target/wasm32v1-none/release/lifeboat.wasm");
+    soroban_sdk::contractimport!(file = "testdata/lifeboat.wasm");
 }
 
 fn setup<'a>() -> (Env, FactoryClient<'a>, Vec<Address>) {

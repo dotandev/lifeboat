@@ -110,8 +110,8 @@ There are no environment variables and no secrets. Every account the demo uses i
 Contracts:
 
 ```bash
-stellar contract build     # builds target/wasm32v1-none/release/{lifeboat,canary,lifeboat_factory}.wasm (the factory tests need it)
 cargo test                 # 50 tests: canary forgery/front-running, every mode, Q-day lockdown, passkeys, spending caps, family recovery, inheritance, factory, attacks
+stellar contract build     # builds target/wasm32v1-none/release/{lifeboat,canary,lifeboat_factory}.wasm
 cd js && npm run deploy    # (optional) deploy fresh official canaries, rewrites deployments/testnet.json
 ```
 

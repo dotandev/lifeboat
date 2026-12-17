@@ -36,8 +36,8 @@ Each step prints a `stellar.expert` link. Results are written to `deployments/la
 | `npm run web` | `js/` | Web app on http://localhost:5173 |
 | `npm run verify-canary` | `js/` | Re-derives canary keys from their seeds and compares with chain |
 | `npm run typecheck` | `js/` | TypeScript, SDK + web |
-| `stellar contract build` | repo root | Wasm build (needs stellar CLI ≥ 30); run before `cargo test` |
-| `cargo test` | repo root | 50 contract tests (factory tests deploy the built Lifeboat wasm) |
+| `cargo test` | repo root | 50 contract tests, no other setup (factory tests use `contracts/factory/testdata/lifeboat.wasm`) |
+| `stellar contract build` | repo root | Wasm build (needs stellar CLI ≥ 30) |
 | `npm run deploy` | `js/` | Deploy new official canaries (rewrites `deployments/testnet.json`) |
 
 ## Environment

@@ -20,8 +20,9 @@ jobs:
           mkdir -p "$HOME/.local/bin"
           curl -sL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz | tar xz -C "$HOME/.local/bin" stellar
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      # The factory's tests deploy the real Lifeboat wasm.
       - run: stellar contract build
+      # The factory's tests deploy a committed copy of the Lifeboat wasm. Make sure it is current.
+      - run: cmp target/wasm32v1-none/release/lifeboat.wasm contracts/factory/testdata/lifeboat.wasm
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
