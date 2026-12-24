@@ -3,9 +3,40 @@
   "compilerOptions": {
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "lib": ["ES2022", "DOM"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "jsx": "react-jsx",
     "resolveJsonModule": true,
-    "types": ["vite/client"]
+    "allowJs": false,
+    "isolatedModules": true,
+    "incremental": false,
+    "types": [
+      "node"
+    ],
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": [
+        "./*"
+      ]
+    }
   },
-  "include": [".", "../src"]
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    "../src"
+  ],
+  "exclude": [
+    "node_modules",
+    "out",
+    ".next",
+    "../src/*.test.ts"
+  ]
 }

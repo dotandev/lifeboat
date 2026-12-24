@@ -2,6 +2,9 @@ target/
 test_snapshots/
 node_modules/
 dist/
-.env
 *.local.json
-web/dist/
+js/web/dist/
+js/web/.next/
+js/web/out/
+js/web/next-env.d.ts
+config.bat

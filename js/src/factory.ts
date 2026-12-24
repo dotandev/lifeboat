@@ -6,13 +6,13 @@
  * sponsor can do it on the owner's behalf without being trusted with anything.
  */
 import { sha256 } from "@noble/hashes/sha2.js";
-import { Address, Keypair, Operation, StrKey, xdr } from "@stellar/stellar-sdk";
+import { Address, Keypair, Operation, StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
 
 import { concat, randomBytes, utf8 } from "./bytes.js";
 
 import type { LifeboatKeys } from "./keys.js";
 import type { Mode } from "./lifeboat.js";
-import { NETWORK, invoke, type TxResult } from "./network.js";
+import { NETWORK, invoke, scanEvents, type TxResult } from "./network.js";
 import { addr, bytes, u32, vec } from "./scval.js";
 
 export const FACTORY_WASM_NAME = "lifeboat_factory";
@@ -69,4 +69,13 @@ export function createAccountOp(factory: string, keys: LifeboatKeys, mode: Mode)
     function: "create",
     args: [keys.everyday.keyScVal(), bytes(keys.pq.publicKey), u32(mode)],
   });
+}
+
+/** Lifeboats this factory opened since `fromLedger` (default: as far back as RPC remembers). */
+export async function accountsOpened(factory: string, fromLedger = 0): Promise<{ account: string; ledger: number; at: string }[]> {
+  const { events } = await scanEvents([{ type: "contract", contractIds: [factory] }], { fromLedger });
+  return events
+    .map((e) => ({ topics: e.topic.map((t) => scValToNative(t) as unknown), e }))
+    .filter(({ topics }) => topics[0] === "created")
+    .map(({ topics, e }) => ({ account: String(topics[1]), ledger: e.ledger, at: e.ledgerClosedAt }));
 }

@@ -31,9 +31,10 @@ Each step prints a `stellar.expert` link. Results are written to `deployments/la
 | `npm run family` | `js/` | Real-life drill: 2-of-3 guardians recover a lost PQ key, heir inherits after inactivity (~2 min) |
 | `npm run watch` | `js/` | Watchtower: polls canaries/Lifeboats, `--once` for CI, `WATCH_WEBHOOK_URL` for alerts |
 | `npm run gasless` | `js/` | Gasless drill: sign up and pay with zero XLM via a sponsor; SEP-43 wallet; sponsor abuse refused |
-| `npm run sponsor` | `js/` | Fee sponsor HTTP service on :8787 (`SPONSOR_URL=… npm run gasless`, `VITE_SPONSOR_URL=… npm run web`) |
-| `npm test` | `js/` | Offline unit tests (sponsor policy, address prediction, SEP-43) |
-| `npm run web` | `js/` | Web app on http://localhost:5173 |
+| `npm run sponsor` | `js/` | Fee sponsor HTTP service on :8787 (`SPONSOR_URL=… npm run gasless`, `NEXT_PUBLIC_SPONSOR_URL=… npm run web`) |
+| `npm test` | `js/` | Offline unit tests (sponsor policy, address prediction, SEP-43, accounts, bottle links) |
+| `npm run web` | `js/` | Web app (Next.js) on http://localhost:3000: `/wallet/`, `/bottle/`, `/status/`, `/widget/`, `/developers/`, drill pages |
+| `npm run web:build` | `js/` | Static export to `js/web/out` (set `NEXT_PUBLIC_BASE_PATH` for a sub-path) |
 | `npm run verify-canary` | `js/` | Re-derives canary keys from their seeds and compares with chain |
 | `npm run typecheck` | `js/` | TypeScript, SDK + web |
 | `cargo test` | repo root | 50 contract tests, no other setup (factory tests use `contracts/factory/testdata/lifeboat.wasm`) |
@@ -58,4 +59,8 @@ Each step prints a `stellar.expert` link. Results are written to `deployments/la
 - `js/src/sponsor.ts`: what the fee sponsor will and won't pay for (`inspectOperation`, `checkSponsorable`).
 - `js/src/wallet.ts`: SEP-43 wallet adapter.
 - `js/src/family.ts`: the real-life scenario (guardians, heir), shared by `npm run family` and the web app.
-- `js/web/scene.ts`: the animated sea that acts out each step.
+- `js/src/index.ts`: the SDK's public surface.
+- `js/src/account.ts`: `LifeboatAccount` (open, details, activity, send, settings), used by the wallet.
+- `js/src/bottle.ts`: message in a bottle (money as a link).
+- `js/web/app/`: Next.js routes; `js/web/components/wallet/` is the wallet, `components/bottle/` and `components/status/` the bottle and alarm pages.
+- `js/web/legacy/scene.ts`: the animated sea that acts out each step.

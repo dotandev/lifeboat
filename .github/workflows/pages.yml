@@ -27,11 +27,17 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: js/package-lock.json
+      - id: pages
+        uses: actions/configure-pages@v5
       - run: npm ci
+      # Next.js static export into js/web/out, served under /<repo>/.
       - run: npm run web:build
+        env:
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          NEXT_TELEMETRY_DISABLED: 1
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: js/web/dist
+          path: js/web/out
 
   deploy:
     needs: build

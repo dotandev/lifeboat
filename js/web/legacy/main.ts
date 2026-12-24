@@ -5,14 +5,14 @@
  */
 import { Keypair } from "@stellar/stellar-sdk";
 
-import deployments from "../../deployments/testnet.json";
-import { fromHex, toHex } from "../src/bytes.js";
-import { canaryEvents, canaryStatus, fundCanary, nothingUpMySleeveKey, type CanaryEvent, type CanaryStatus } from "../src/canary.js";
-import { QDayDrill, type StepResult } from "../src/drill.js";
-import { type ClassicSigner, quantumKeyFromPhrase, recoveryPhrase } from "../src/keys.js";
-import { Mode, nativeXlm } from "../src/lifeboat.js";
-import { contractUrl, fund, txUrl } from "../src/network.js";
-import { browserPasskey, createBrowserPasskey, type StoredPasskey } from "../src/passkey.js";
+import deployments from "../../../deployments/testnet.json";
+import { fromHex, toHex } from "../../src/bytes.js";
+import { canaryEvents, canaryStatus, fundCanary, nothingUpMySleeveKey, type CanaryEvent, type CanaryStatus } from "../../src/canary.js";
+import { QDayDrill, type StepResult } from "../../src/drill.js";
+import { type ClassicSigner, quantumKeyFromPhrase, recoveryPhrase } from "../../src/keys.js";
+import { Mode, nativeXlm } from "../../src/lifeboat.js";
+import { contractUrl, fund, txUrl } from "../../src/network.js";
+import { browserPasskey, createBrowserPasskey, type StoredPasskey } from "../../src/passkey.js";
 import { plainReason } from "./plain.js";
 import { Scene } from "./scene.js";
 

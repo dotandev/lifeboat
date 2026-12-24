@@ -8,8 +8,8 @@
     "deploy": "tsx src/deploy.ts",
     "typecheck": "tsc -p . && tsc -p web",
     "test": "tsx --test src/*.test.ts",
-    "web": "vite web",
-    "web:build": "vite build web",
+    "web": "next dev web --webpack",
+    "web:build": "next build web --webpack",
     "demo:passkey": "tsx src/demo.ts --passkey",
     "costs": "tsx src/costs.ts",
     "watch": "tsx src/watch.ts",
@@ -23,14 +23,19 @@
     "@noble/hashes": "^2.5.0",
     "@noble/post-quantum": "^0.8.0",
     "@scure/bip39": "^2.5.0",
-    "@stellar/stellar-sdk": "^17.5.0"
+    "@stellar/stellar-sdk": "^17.5.0",
+    "next": "^16.5.3",
+    "qrcode-generator": "^1.5.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "playwright-core": "^1.66.0",
     "tsx": "^4.23.16",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.4"
+    "typescript": "^7.0.2"
   },
   "private": true,
   "type": "module"

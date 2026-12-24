@@ -152,10 +152,15 @@ export async function invoke(opts: InvokeOptions): Promise<TxResult> {
   throw new TxFailedError(sent.hash, rejection || final.status);
 }
 
+/**
+ * Any G-address works as the source of a read: simulation doesn't check that it exists or its
+ * sequence number, so views need no funded account and no friendbot call.
+ */
+export const VIEWER = Keypair.random().publicKey();
+
 /** Read-only call: simulate and return the result value. */
 export async function read(source: string, operation: xdr.Operation): Promise<xdr.ScVal> {
-  const loaded = await server.getAccount(source);
-  const tx = new TransactionBuilder(loaded, {
+  const tx = new TransactionBuilder(new Account(source, "0"), {
     fee: BASE_FEE,
     networkPassphrase: NETWORK.passphrase,
   })
@@ -220,4 +225,49 @@ export async function measure(opts: { source: Keypair; operation: xdr.Operation;
     instructions: Number((s.transactionData.build().resources as unknown as { instructions: number }).instructions),
     bytes: prepared.toEnvelope().toXDR().length,
   };
+}
+
+/** The ledger an event cursor points at (a TOID: ledger sequence in the top 32 bits). */
+export const cursorLedger = (cursor: string): number => Number(BigInt(cursor.split("-")[0]) >> 32n);
+
+/**
+ * Contract events matching `filters` from `fromLedger` (default: the last ~14 hours) to now.
+ *
+ * RPC bounds the work per request: it scans at most ~10,000 ledgers and returns a cursor where it
+ * stopped, even with fewer than `limit` events, and it refuses a request that touches too much
+ * data (busy contracts like XLM). So this walks the range window by window, resumes from the
+ * cursor until each window is covered, and halves the window when RPC says it is too heavy.
+ * RPC keeps about 7 days of events.
+ */
+export async function scanEvents(
+  filters: rpc.Api.EventFilter[],
+  opts: { fromLedger?: number; window?: number } = {},
+): Promise<{ events: rpc.Api.EventResponse[]; scannedTo: number }> {
+  const [latest, health] = await Promise.all([server.getLatestLedger(), server.getHealth().catch(() => null)]);
+  const oldest = (health?.oldestLedger ?? latest.sequence - 100_000) + 1;
+  let from = Math.max(oldest, opts.fromLedger ?? latest.sequence - 10_000);
+  let window = opts.window ?? 10_000;
+  const seen = new Map<string, rpc.Api.EventResponse>();
+  while (from <= latest.sequence) {
+    const to = Math.min(latest.sequence, from + window - 1);
+    try {
+      let page = await server.getEvents({ startLedger: from, endLedger: to, filters, limit: 200 });
+      for (const e of page.events) seen.set(e.id, e);
+      // A full page: keep paging inside this window.
+      while (page.events.length === 200 && page.cursor) {
+        page = await server.getEvents({ cursor: page.cursor, filters, limit: 200 });
+        for (const e of page.events) if (e.ledger <= to) seen.set(e.id, e);
+        if (page.events.some((e) => e.ledger > to)) break;
+      }
+      const reached = Math.max(page.cursor ? cursorLedger(page.cursor) : to, page.events.at(-1)?.ledger ?? 0);
+      from = Math.max(from, Math.min(to, reached)) + 1;
+    } catch (e) {
+      if (window > 250 && /processing limit|-32001/.test(String((e as Error).message ?? e))) {
+        window = Math.floor(window / 2);
+        continue;
+      }
+      throw e;
+    }
+  }
+  return { events: [...seen.values()].sort((a, b) => a.ledger - b.ledger), scannedTo: latest.sequence };
 }

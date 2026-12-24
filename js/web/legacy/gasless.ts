@@ -1,17 +1,17 @@
 /**
  * "Sign up free": open a Lifeboat with a passkey and no XLM, then pay with the fee sponsored.
- * Uses the sponsor at VITE_SPONSOR_URL if set (`npm run sponsor`), otherwise runs the same
+ * Uses the sponsor at NEXT_PUBLIC_SPONSOR_URL if set (`npm run sponsor`), otherwise runs the same
  * sponsor code in the page with a friendbot-funded fee key.
  */
 import { Keypair } from "@stellar/stellar-sdk";
 
-import deployments from "../../deployments/testnet.json";
-import type { StepResult } from "../src/drill.js";
-import { GaslessDrill } from "../src/gasless.js";
-import type { ClassicSigner } from "../src/keys.js";
-import { fund } from "../src/network.js";
-import { browserPasskey, createBrowserPasskey, softwarePasskey, type StoredPasskey } from "../src/passkey.js";
-import { httpSponsor, localSponsor, type Relayer } from "../src/sponsor.js";
+import deployments from "../../../deployments/testnet.json";
+import type { StepResult } from "../../src/drill.js";
+import { GaslessDrill } from "../../src/gasless.js";
+import type { ClassicSigner } from "../../src/keys.js";
+import { fund } from "../../src/network.js";
+import { browserPasskey, createBrowserPasskey, softwarePasskey, type StoredPasskey } from "../../src/passkey.js";
+import { httpSponsor, localSponsor, type Relayer } from "../../src/sponsor.js";
 import { reasonHtml } from "./plain.js";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -76,7 +76,7 @@ let created = false;
 
 async function getRelayer(): Promise<Relayer> {
   if (relayer) return relayer;
-  const url = import.meta.env.VITE_SPONSOR_URL as string | undefined;
+  const url = process.env.NEXT_PUBLIC_SPONSOR_URL;
   if (url) {
     log(`Using the sponsor at ${url}.`);
     relayer = await httpSponsor(url);

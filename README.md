@@ -4,11 +4,12 @@
 
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) (Dec 14–29, 2026). Live on Stellar testnet.
 
-- **Live app:** https://dotandev.github.io/lifeboat/ (runs real testnet transactions from your browser). Five pages, written for people who have never used crypto:
-  [Try it free](https://dotandev.github.io/lifeboat/try.html) (open an account with Face ID, zero fees),
-  [See an attack fail](https://dotandev.github.io/lifeboat/story.html) (one button plays the whole Q-Day story),
-  [For families](https://dotandev.github.io/lifeboat/family.html) (lost card, inheritance),
-  [Under the hood](https://dotandev.github.io/lifeboat/tech.html) (canaries, exposure scanner, what's real).
+- **Live app:** https://dotandev.github.io/lifeboat/ (real testnet transactions from your browser, written for people who have never used crypto):
+  - [**Wallet**](https://dotandev.github.io/lifeboat/wallet/): a persistent wallet. Open it with Face ID (zero fees), see your balance and history, send and receive (QR, request links), set a daily limit, family helpers and an heir, and print your Lifeboat card.
+  - **Message in a bottle**: send XLM as a link to anyone, even someone with no wallet. They open it, it's theirs; not opened, you sweep it back.
+  - [**Quantum alarm**](https://dotandev.github.io/lifeboat/status/): live canary status, keys re-derived in your browser, and an embeddable widget.
+  - [**Developers**](https://dotandev.github.io/lifeboat/developers/): the SDK in a few lines.
+  - [See an attack fail](https://dotandev.github.io/lifeboat/story/) (one button plays the whole Q-Day story), [For families](https://dotandev.github.io/lifeboat/family/), [Under the hood](https://dotandev.github.io/lifeboat/tech/).
 - **One-command demo:** `cd js && npm install && npm run demo` (or `npm run demo:passkey`)
 - **What's real vs simulated:** [see below](#whats-real-whats-simulated)
 
@@ -20,6 +21,19 @@ cannonballs bounce off its shield.*
 
 ### What's new in the app
 
+- **A real wallet.** `/wallet/` keeps your account in this browser: balance, activity, send with a
+  live "within your limit / needs your card" check, receive by QR or request link, a protection
+  score (alarm, card backed up, daily limit, family helpers, heir), and a restore flow that moves an
+  account to a new device with the 24 words. Every setting is signed by the card, on-chain.
+- **Message in a bottle.** Send money as a link. The bottle is a Lifeboat that doesn't exist yet:
+  its address is fixed by fresh keys, the sender pays into that address, and the keys travel in the
+  link's `#fragment` (never sent to a server). Opening it creates the bottle (sponsored) and sweeps
+  it into the opener's account, even a brand-new one. Unopened bottles can be swept back.
+- **Request links.** Ask for an amount with a link or QR; it opens Send in the payer's Lifeboat,
+  filled in.
+- **Quantum alarm you can embed.** `/status/` re-derives both canary keys in the browser before
+  trusting the chain, and `/widget/` is a one-line iframe for any site. `quantumAlarm()` in the SDK
+  does the same for apps.
 - **Sign up free, with Face ID.** Open a Lifeboat with only a passkey: no XLM, no exchange, no
   Stellar account. A fee sponsor pays every fee and can't touch your money. Your address is fixed
   by your keys, so friends can pay you *before* your account exists. (`npm run gasless`)
@@ -94,13 +108,14 @@ npm install
 
 npm run demo           # the full Q-Day drill on testnet (~1–2 min), prints every tx link
 npm run demo:passkey   # the same drill with a passkey (WebAuthn / P-256) as the everyday key
-npm run web            # web app at http://localhost:5173 (animated drill, real passkeys, Lifeboat card, scanner)
+npm run web            # web app (Next.js) at http://localhost:3000: wallet, bottles, alarm, drill, docs
+npm run web:build      # static export to js/web/out (NEXT_PUBLIC_BASE_PATH=/lifeboat for GitHub Pages)
 npm run costs          # deploys Lifeboats and measures what every signing method costs
 npm run family         # real-life drill: family recovers a lost card, then an heir inherits
 npm run watch          # watchtower: alarm (and webhook via WATCH_WEBHOOK_URL) when a canary falls
 npm run gasless        # sign up and pay with zero XLM: sponsored fees, SEP-43 wallet, abuse attempts
-npm run sponsor        # self-hosted fee sponsor on http://localhost:8787 (VITE_SPONSOR_URL for the web app)
-npm test               # offline unit tests: sponsor policy, address prediction, SEP-43 wallet
+npm run sponsor        # self-hosted fee sponsor on http://localhost:8787 (NEXT_PUBLIC_SPONSOR_URL for the web app)
+npm test               # offline unit tests: sponsor policy, address prediction, SEP-43 wallet, accounts, bottle links
 npm run verify-canary  # re-derive the official canary keys and check them against chain
 npm run typecheck
 ```
@@ -198,6 +213,7 @@ Post-quantum security on Stellar costs a fraction of a cent per payment. Each au
 - **Malicious canaries.** A canary is only as honest as its key. Anyone can deploy a canary whose key they know and trip it to grief accounts that watch it. The worst case is forced PQ-only mode, not theft. Watch only canaries whose key you have re-derived (`npm run verify-canary`).
 - **Unreadable canaries.** If a canary contract is archived or broken, the read fails and is treated as "not tripped", so a broken canary can't freeze accounts. Keep canary TTLs extended (anyone can), or use `Hybrid`.
 - **Lattice risk.** If ML-DSA itself is weakened, the owner rotates the PQ key with `rotate_pq_key`. A hash-based (SLH-DSA) signer is the natural next step once Soroban exposes it.
+- **Bottles are bearer links.** Whoever holds a bottle link can open it, like cash in an envelope. Send it over a channel you trust, and sweep it back if it was never opened. The sender's wallet keeps the link so it can always do that.
 - **Fee sponsor.** A sponsor only carries auth entries the owner already signed, so it can refuse service but never move money or change keys; the owner can switch sponsor or pay their own fees at any time. The sponsor protects its own wallet: it never authorizes anything itself, pays only for the factory's `create` or calls signed by accounts running the Lifeboat code hash, and enforces fee caps and rate limits. A sign-up flood still costs it rent, which is why sign-ups are rate-limited.
 - **Fee payer.** Transactions are submitted by an ordinary G-account that only pays fees and holds none of the Lifeboat's funds. After Q-day a compromised fee payer can waste a few stroops, not move Lifeboat money.
 - **Classic G-accounts** can't use a contract signer until Stage 2 of SDF's plan. Today, protection means moving funds into a Lifeboat. Lifeboat is designed so Stage 2 can reuse the same canaries as a trigger.
@@ -215,12 +231,15 @@ contracts/canary      Quantum Canary contract + tests (forgery, front-running, P
 contracts/lifeboat    Lifeboat custom account + tests (modes, Q-day lockdown, attacks)
 contracts/factory     Account factory: address bound to the keys, so anyone can pay for sign-up
 js/src                TypeScript SDK: keys (Ed25519 / passkey + ML-DSA-65, 24-word backup), auth signing, canaries, deploy
+js/src/index.ts       The SDK's public surface (see /developers/ in the web app)
+js/src/account.ts     LifeboatAccount: open (sponsored), details, activity, send, every protection setting
+js/src/bottle.ts      Message in a bottle: money as a link
 js/src/passkey.ts     WebAuthn: real browser passkeys and a software authenticator for the CLI
 js/src/drill.ts       The Q-Day drill scenario, shared by the CLI demo and the web app
 js/src/sponsor.ts     Fee sponsor (relayer): policy, rate limits, in-process or HTTP (sponsor-server.ts)
 js/src/wallet.ts      SEP-43 wallet interface + authorizeEntry for stellar-sdk contract clients
 js/src/gasless.ts     The gasless sign-up scenario, shared by `npm run gasless` and the web app
-js/web                Web app (Vite): animated sea (scene.ts), drill, Lifeboat card, mainnet exposure scanner
+js/web                Web app (Next.js, static export): wallet, bottles, quantum alarm + widget, developer docs; legacy/ holds the drill pages' scripts (animated sea, scanner)
 deployments           Testnet contract IDs, wasm hashes, last recorded demo run
 ```
 

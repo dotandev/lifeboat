@@ -2,10 +2,10 @@
  * "Real life" stories on the page: a lost card recovered by family, and inheritance. Each runs
  * the shared FamilyDrill on testnet and animates the people involved.
  */
-import deployments from "../../deployments/testnet.json";
-import { fromHex } from "../src/bytes.js";
-import type { StepResult } from "../src/drill.js";
-import { FamilyDrill } from "../src/family.js";
+import deployments from "../../../deployments/testnet.json";
+import { fromHex } from "../../src/bytes.js";
+import type { StepResult } from "../../src/drill.js";
+import { FamilyDrill } from "../../src/family.js";
 import { reasonHtml } from "./plain.js";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;

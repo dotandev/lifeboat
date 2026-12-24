@@ -6,7 +6,7 @@ import { ed25519_hasher } from "@noble/curves/ed25519.js";
 import { p256_hasher } from "@noble/curves/nist.js";
 import { concat, randomBytes, toHex, utf8 } from "./bytes.js";
 
-import { invoke, read, server, type TxResult } from "./network.js";
+import { VIEWER, invoke, read, scanEvents, server, type TxResult } from "./network.js";
 import { addr, bytes, i128, str, variant, vec } from "./scval.js";
 
 export type Scheme = "Ed25519" | "Secp256r1";
@@ -153,6 +153,7 @@ export function fundCanary(p: { source: Keypair; canaryId: string; token: string
 
 export interface CanaryEvent {
   kind: "bounty_added" | "tripped";
+  canary: string;
   /** Funder (bounty_added) or claimant (tripped). */
   who: string;
   amount?: bigint;
@@ -162,22 +163,10 @@ export interface CanaryEvent {
 }
 
 /** Recent bounty deposits and trips, newest first (as far back as the RPC keeps events). */
-export async function canaryEvents(canaryId: string, lookbackLedgers = 100_000): Promise<CanaryEvent[]> {
+export async function canaryEvents(canaryIds: string | string[], lookbackLedgers = 100_000): Promise<CanaryEvent[]> {
+  const ids = typeof canaryIds === "string" ? [canaryIds] : canaryIds;
   const latest = await server.getLatestLedger();
-  const filters = [{ type: "contract" as const, contractIds: [canaryId] }];
-  // RPC scans a bounded ledger window per request, so follow the cursor to the tip.
-  let page = await server.getEvents({ startLedger: Math.max(1, latest.sequence - lookbackLedgers), filters, limit: 200 })
-    .catch(() => server.getEvents({ startLedger: Math.max(1, latest.sequence - 17_280), filters, limit: 200 }));
-  const events = [...page.events];
-  for (let i = 0; i < 40 && page.cursor && page.events.length < 200; i++) {
-    const last = page.events.at(-1)?.ledger ?? 0;
-    if (last >= page.latestLedger) break;
-    const next = await server.getEvents({ cursor: page.cursor, filters, limit: 200 });
-    if (!next.events.length && next.cursor === page.cursor) break;
-    events.push(...next.events);
-    page = next;
-  }
-  const res = { events };
+  const res = await scanEvents([{ type: "contract", contractIds: ids }], { fromLedger: latest.sequence - lookbackLedgers });
   const out: CanaryEvent[] = [];
   for (const e of res.events) {
     const topics = e.topic.map((t) => scValToNative(t) as unknown);
@@ -186,6 +175,7 @@ export async function canaryEvents(canaryId: string, lookbackLedgers = 100_000):
     const value = scValToNative(e.value) as Record<string, unknown>;
     out.push({
       kind,
+      canary: String(e.contractId),
       who: String(topics[1]),
       amount: kind === "bounty_added" ? (value.amount as bigint) : undefined,
       ledger: e.ledger,
@@ -194,4 +184,30 @@ export async function canaryEvents(canaryId: string, lookbackLedgers = 100_000):
     });
   }
   return out.reverse();
+}
+
+export interface AlarmCanary extends CanaryStatus {
+  /** Re-derived the key from the seed sentence here and it matches the chain: nobody holds it. */
+  verified: boolean;
+}
+
+export interface QuantumAlarm {
+  /** Has any canary been claimed, i.e. did someone forge a signature for a key nobody holds? */
+  tripped: boolean;
+  canaries: AlarmCanary[];
+  checkedAt: Date;
+}
+
+/**
+ * Is Q-day here? Reads the canaries and re-derives each key from its seed sentence, so the answer
+ * doesn't take anyone's word for it. Any app can show this; any contract can call `tripped()`.
+ */
+export async function quantumAlarm(canaryIds: string[], viewer = VIEWER): Promise<QuantumAlarm> {
+  const canaries = await Promise.all(
+    canaryIds.map(async (id) => {
+      const s = await canaryStatus(viewer, id);
+      return { ...s, verified: toHex(nothingUpMySleeveKey(s.scheme, s.seed)) === s.publicKeyHex };
+    }),
+  );
+  return { tripped: canaries.some((c) => c.tripped), canaries, checkedAt: new Date() };
 }

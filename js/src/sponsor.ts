@@ -44,8 +44,9 @@ export interface SponsorPolicy {
   /** Most the sponsor pays for one call, in stroops. Default 0.05 XLM. */
   maxFeeStroops?: number;
   /**
-   * Most the sponsor pays for one sign-up, in stroops. Default 2.5 XLM: a new account prepays
-   * 120 days of storage rent for its ~2.4 KB of state (keys, settings) on today's testnet prices.
+   * Most the sponsor pays for one sign-up, in stroops. Default 5 XLM: a new account prepays
+   * 120 days of storage rent for its ~2.4 KB of state (keys, settings): about 2.54 XLM on testnet
+   * in late December 2026, up from under 2.5 a week earlier, so the cap leaves room for rent to rise.
    */
   maxCreateFeeStroops?: number;
   /** Calls per account per UTC day. Default 50. */
@@ -159,7 +160,7 @@ export function localSponsor(key: Keypair, policy: SponsorPolicy): Relayer & { s
   const perDay = policy.perAccountDaily ?? 50;
   const perHour = policy.createsPerHour ?? 60;
   const maxFee = policy.maxFeeStroops ?? 500_000;
-  const maxCreateFee = policy.maxCreateFeeStroops ?? 25_000_000;
+  const maxCreateFee = policy.maxCreateFeeStroops ?? 50_000_000;
   const usage = new Map<string, number>();
   const creates: number[] = [];
   const self = {
